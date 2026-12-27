@@ -48,7 +48,7 @@ struct CaptionMenu: View {
                     Image(systemName: app.hasKey ? "key.fill":"key").font(.system(size:15,weight:.semibold)).foregroundColor(app.hasKey ? accent:muted)
                     Circle().fill(app.hasKey ? good:Color(white:0.4)).frame(width:5,height:5).offset(x:2,y:-3)
                 }.frame(width:26,height:28).contentShape(Rectangle())
-            }.focusable(false).help(app.currentProvider.map{ app.hasKey ? "已设置 \($0.name) 密钥":"未设置 \($0.name) 密钥" } ?? "选择联网模型后配置密钥").accessibilityLabel("管理 API 密钥").disabled(live || app.currentProvider == nil)
+            }.focusable(false).help(app.currentProvider.map{ app.hasKey ? "已设置 \($0.name) 密钥":"未设置 \($0.name) 密钥" } ?? "管理各模型的 API 密钥").accessibilityLabel("管理 API 密钥").disabled(live)
             Button {run("quit")} label:{Image(systemName:"power").font(.system(size:14)).foregroundColor(muted).frame(width:25,height:28).contentShape(Rectangle())}.focusable(false).help("退出 Matr1X LiveCaption").accessibilityLabel("退出")
         }.padding(.horizontal,3).padding(.bottom,3)
     }
@@ -89,7 +89,7 @@ struct CaptionMenu: View {
                 Divider();setting("极速实时字幕","bolt","fast",app.fast).disabled(live)
             }
             style;footer
-            Text("v\(app.version)").font(.system(size:10)).foregroundColor(Color(white:0.45))
+            HStack(spacing:8){Text("v\(app.version)").font(.system(size:10)).foregroundColor(Color(white:0.45));Spacer();Button("检查更新"){app.checkUpdate()}.font(.system(size:10)).foregroundColor(muted).focusable(false)}
         }.padding(.horizontal,15).padding(.top,16).padding(.bottom,10).frame(width:320).fixedSize(horizontal:false,vertical:true)
         .font(.system(size:13,weight:.medium)).buttonStyle(.plain).foregroundColor(Color(white:0.95)).background(Color(red:0.085,green:0.086,blue:0.097)).environment(\.colorScheme,.dark)
     }

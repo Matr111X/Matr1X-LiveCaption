@@ -49,7 +49,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     var testing=CommandLine.arguments.contains("--check")
     func applicationDidFinishLaunching(_ notification:Notification){
         fast=defaults.object(forKey:"fastLive") as? Bool ?? true
-        mode=defaults.string(forKey:"mode") ?? "local";if mode=="cloud"{mode="deepseek-flash"};lang=defaults.string(forKey:"lang") ?? "auto"
+        mode=defaults.string(forKey:"mode") ?? "local";if mode=="cloud"{mode="deepseek-flash";defaults.set(mode,forKey:"mode")};lang=defaults.string(forKey:"lang") ?? "auto"
         panel.level = .screenSaver;panel.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary,.stationary,.ignoresCycle]
         panel.isOpaque=false;panel.backgroundColor = .clear;panel.hasShadow=false;panel.hidesOnDeactivate=false;panel.ignoresMouseEvents=true;panel.isMovableByWindowBackground=true
         panel.contentView?.wantsLayer=true;panel.contentView?.layer?.cornerRadius=16
@@ -127,7 +127,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         popover.contentViewController?.view.window?.makeKey()
     }
     func showKeyPanel() {
-        guard let p=currentProvider else{return}
+        let p=currentProvider ?? Providers.list[0]
         popover.performClose(nil)
         if let w=keyWindow, w.isVisible { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps:true); return }
         let model = KeyModel(provider:p)
@@ -140,6 +140,37 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         keyWindow = panel
         panel.center(); panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
+    }
+    var updater:Process?
+    func checkUpdate(){
+        let proc=Process()
+        let out=Pipe()
+        proc.executableURL=URL(fileURLWithPath:"/bin/zsh")
+        proc.arguments=["-lc","gh api repos/Matr111X/Matr1X-LiveCaption/releases/latest --jq .tag_name"]
+        proc.standardOutput=out;proc.standardError=Pipe()
+        proc.terminationHandler={ [weak self] _ in
+            let tag=String(data:out.fileHandleForReading.readDataToEndOfFile(),encoding:.utf8)?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
+            DispatchQueue.main.async{ self?.finishUpdateCheck(tag) }
+        }
+        updater=proc
+        do{try proc.run()}catch{ DispatchQueue.main.async{ [weak self] in self?.finishUpdateCheck("") } }
+    }
+    func finishUpdateCheck(_ tag:String){
+        let latest=tag.hasPrefix("v") ? String(tag.dropFirst()) : ""
+        let a=NSAlert()
+        guard latest.contains(".") else {
+            a.messageText="无法检查更新";a.informativeText="需要本机已安装并登录 gh 命令行工具。";a.addButton(withTitle:"好");NSApp.activate(ignoringOtherApps:true);a.runModal();return
+        }
+        if latest == version {
+            a.messageText="已是最新版本";a.informativeText="Matr1X LiveCaption v\(version)";a.addButton(withTitle:"好")
+        } else {
+            a.messageText="发现新版本 v\(latest)";a.informativeText="当前 v\(version)。前往 GitHub 下载。"
+            a.addButton(withTitle:"前往下载");a.addButton(withTitle:"取消")
+        }
+        NSApp.activate(ignoringOtherApps:true)
+        if a.runModal() == .alertFirstButtonReturn && latest != version, let u=URL(string:"https://github.com/Matr111X/Matr1X-LiveCaption/releases/tag/v\(latest)") {
+            NSWorkspace.shared.open(u)
+        }
     }
     func name(_ k:String)->String{k=="auto" ? "自动检测":Locale(identifier:"zh_CN").localizedString(forLanguageCode:k) ?? k}
     @objc func pickOption(_ option:NSMenuItem){if let id=option.representedObject as? String {performMenu(id)}}
