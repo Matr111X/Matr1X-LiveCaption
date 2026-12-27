@@ -38,7 +38,7 @@ struct CaptionMenu: View {
         HStack(spacing:10){
             Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:43,height:43).clipShape(RoundedRectangle(cornerRadius:10,style:.continuous))
             VStack(alignment:.leading,spacing:4){
-                HStack(spacing:6){Text("Matr1X LiveCaption").font(.system(size:16,weight:.semibold));Text("v\(app.version)").font(.system(size:11)).foregroundColor(muted)}
+                Text("Matr1X LiveCaption").font(.system(size:16,weight:.semibold))
                 HStack(spacing:6){Circle().fill(live ? accent:muted).frame(width:6,height:6);Text(app.status).font(.system(size:11)).foregroundColor(muted).lineLimit(2).help(app.status)}
             }
             Spacer(minLength:0)
@@ -84,6 +84,7 @@ struct CaptionMenu: View {
                 Divider();setting("极速实时字幕","bolt","fast",app.fast).disabled(live)
             }
             style;footer
+            Text("v\(app.version)").font(.system(size:10)).foregroundColor(Color(white:0.45))
         }.padding(.horizontal,15).padding(.top,16).padding(.bottom,10).frame(width:320).fixedSize(horizontal:false,vertical:true)
         .font(.system(size:13,weight:.medium)).buttonStyle(.plain).foregroundColor(Color(white:0.95)).background(Color(red:0.085,green:0.086,blue:0.097)).environment(\.colorScheme,.dark)
     }

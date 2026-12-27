@@ -66,7 +66,9 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         item.button?.target=self;item.button?.action=#selector(openMenu)
         if testing {
             precondition(app.version.split(separator:".").count >= 2)
-            KeyInput.check()
+            KeyInput.check();Credential.check()
+            let km=KeyModel(hasKey:false);km.value="bad";km.save();precondition(km.failed && km.message != nil)
+            let kh=NSHostingController(rootView:KeyPanel(model:KeyModel(hasKey:true),close:{}));kh.view.setFrameSize(NSSize(width:340,height:400));kh.view.layoutSubtreeIfNeeded();precondition(kh.view.fittingSize.height>200 && kh.view.fittingSize.width>300)
             let v=host.view;v.setFrameSize(v.fittingSize);v.layoutSubtreeIfNeeded()
             let rep=v.bitmapImageRepForCachingDisplay(in:v.bounds)!;v.cacheDisplay(in:v.bounds,to:rep)
             try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("M1X-menu-test.png"))
@@ -130,6 +132,18 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         refreshMenu();popover.show(relativeTo:b.bounds,of:b,preferredEdge:.minY)
         popover.contentViewController?.view.window?.makeKey()
     }
+    func showKeyPanel() {
+        popover.performClose(nil)
+        let model = KeyModel(hasKey: Credential.load() != nil)
+        let host = NSHostingController(rootView: KeyPanel(model:model, close:{ NSApp.stopModal() }))
+        host.view.setFrameSize(NSSize(width:340,height:400));host.view.layoutSubtreeIfNeeded()
+        let panel = NSPanel(contentRect:NSRect(origin:.zero,size:NSSize(width:340,height:host.view.fittingSize.height)),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        panel.title = "Matr1X LiveCaption"; panel.appearance = NSAppearance(named:.darkAqua)
+        panel.contentViewController = host
+        panel.center(); panel.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps:true)
+        NSApp.runModal(for: panel); panel.orderOut(nil)
+    }
     func name(_ k:String)->String{k=="auto" ? "自动检测":Locale(identifier:"zh_CN").localizedString(forLanguageCode:k) ?? k}
     @objc func pickOption(_ option:NSMenuItem){if let id=option.representedObject as? String {performMenu(id)}}
     func performMenu(_ id:String){
@@ -138,7 +152,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         if id.hasPrefix("mode:"),!active{mode=String(id.dropFirst(5));defaults.set(mode,forKey:"mode");return}
         if id.hasPrefix("lang:"),!active{lang=String(id.dropFirst(5));defaults.set(lang,forKey:"lang");return}
         switch id {
-        case "key":if !active{popover.performClose(nil);Credential.edit()}
+        case "key":if !active{showKeyPanel()}
         case "toggle":toggle()
         case "file":let p=NSOpenPanel();NSApp.activate(ignoringOtherApps:true);if p.runModal() == .OK,let u=p.url{begin(u)}
         case "fast":fast.toggle();defaults.set(fast,forKey:"fastLive")
@@ -177,7 +191,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         var secret=""
         if mode=="cloud" {
             if let key=Credential.load(){secret=key}else{
-                Credential.edit();guard let saved=Credential.load() else{return};secret=saved
+                showKeyPanel();guard let saved=Credential.load() else{return};secret=saved
             }
         }
         if !testing && (!rows.isEmpty || mode=="cloud"){
