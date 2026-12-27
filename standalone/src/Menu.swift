@@ -16,7 +16,7 @@ struct CaptionMenu: View {
     }
     func run(_ id:String){app.performMenu(id)}
     func setting(_ title:String,_ symbol:String,_ id:String,_ value:Bool)->some View {
-        HStack {row(symbol,title);Toggle(title,isOn:Binding(get:{value},set:{_ in run(id)})).labelsHidden().toggleStyle(.switch).controlSize(.small).tint(accent)}.frame(height:31)
+        HStack {row(symbol,title);Toggle(title,isOn:Binding(get:{value},set:{_ in run(id)})).labelsHidden().toggleStyle(.switch).controlSize(.small).tint(accent).focusable(false)}.frame(height:31)
     }
     func group<Content:View>(@ViewBuilder content:()->Content)->some View {
         VStack(spacing:2,content:content).padding(.vertical,7).padding(.horizontal,12)
@@ -33,7 +33,7 @@ struct CaptionMenu: View {
             menu.popUp(positioning:nil,at:NSEvent.mouseLocation,in:nil)
         } label:{
             HStack(spacing:6){row(symbol,title);Text(values.first{$0.0==value}?.1 ?? value).foregroundColor(muted);Image(systemName:"chevron.up.chevron.down").font(.system(size:10)).foregroundColor(muted)}.frame(height:32).contentShape(Rectangle())
-        }.disabled(live).opacity(live ? 0.55:1)
+        }.focusable(false).disabled(live).opacity(live ? 0.55:1)
     }
     var header:some View {
         HStack(spacing:10){
@@ -57,28 +57,28 @@ struct CaptionMenu: View {
             HStack(spacing:9){Image(systemName:live ? "stop.fill":"waveform").font(.system(size:16,weight:.semibold));Text(live ? (app.file ? "停止生成":"停止实时字幕"):"开始实时字幕").font(.system(size:14,weight:.semibold));Spacer();if app.hot != nil || app.testing {Text("⌃⌥L").font(.system(size:12,weight:.medium)).padding(.horizontal,7).padding(.vertical,3).background(Color.black.opacity(0.09),in:RoundedRectangle(cornerRadius:6))}}
             .padding(.horizontal,14).frame(height:44).foregroundColor(Color(white:0.12))
             .background(LinearGradient(colors:[Color(red:1,green:0.89,blue:0.69),accent],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:12,style:.continuous)).contentShape(Rectangle())
-        }
+        }.focusable(false)
     }
     var style:some View {
         group {
             setting("双语字幕","captions.bubble","dual",app.bilingual)
-            Button {app.expanded.toggle();app.refreshMenu()} label:{HStack(spacing:6){row("slider.horizontal.3","字幕样式");Text("\(Int(app.size)) pt").foregroundColor(muted);Image(systemName:expanded ? "chevron.up":"chevron.down").font(.system(size:10)).foregroundColor(muted)}.frame(height:32).contentShape(Rectangle())}
+            Button {app.expanded.toggle();app.refreshMenu()} label:{HStack(spacing:6){row("slider.horizontal.3","字幕样式");Text("\(Int(app.size)) pt").foregroundColor(muted);Image(systemName:expanded ? "chevron.up":"chevron.down").font(.system(size:10)).foregroundColor(muted)}.frame(height:32).contentShape(Rectangle())}.focusable(false)
             if expanded {
                 Divider();slider("字号",Binding(get:{Double(app.size)},set:{app.size=$0;app.refreshMenu();app.preview()}),21...37,1,"\(Int(app.size)) pt")
                 slider("背景",Binding(get:{Double(app.opacity)},set:{app.opacity=$0;app.refreshMenu();app.preview()}),0...1,0.01,"\(Int((app.opacity*100).rounded()))%")
                 setting("拖动字幕位置","arrow.up.and.down.and.arrow.left.and.right","drag",app.drag)
-                Button {run("preview")} label:{row("eye","预览字幕").frame(height:30).contentShape(Rectangle())}
+                Button {run("preview")} label:{row("eye","预览字幕").frame(height:30).contentShape(Rectangle())}.focusable(false)
             }
         }
     }
     func slider(_ title:String,_ val:Binding<Double>,_ range:ClosedRange<Double>,_ step:Double,_ text:String)->some View {
-        HStack{Text(title);Slider(value:val,in:range,step:step).controlSize(.small).tint(accent).accessibilityLabel(title);Text(text).monospacedDigit().frame(width:43,alignment:.trailing)}.font(.system(size:12)).foregroundColor(muted).frame(height:30)
+        HStack{Text(title);Slider(value:val,in:range,step:step).controlSize(.small).tint(accent).accessibilityLabel(title).focusable(false);Text(text).monospacedDigit().frame(width:43,alignment:.trailing)}.font(.system(size:12)).foregroundColor(muted).frame(height:30)
     }
     var footer:some View {
         HStack(spacing:10){
-            Button{run("file")}label:{Label("本地视频",systemImage:"film").frame(height:28)}.disabled(live).help("从本地视频生成字幕")
+            Button{run("file")}label:{Label("本地视频",systemImage:"film").frame(height:28)}.focusable(false).disabled(live).help("从本地视频生成字幕")
             Spacer()
-            Menu {Button("导出 SRT…"){run("srt")};Button("导出 TXT…"){run("txt")};Divider();Button("清空本次字幕"){run("clear")}.disabled(live)}label:{Label("字幕记录 · \(app.rows.count)",systemImage:"tray.and.arrow.down")}.menuStyle(.borderlessButton).fixedSize().disabled(app.rows.isEmpty)
+            Menu {Button("导出 SRT…"){run("srt")};Button("导出 TXT…"){run("txt")};Divider();Button("清空本次字幕"){run("clear")}.disabled(live)}label:{Label("字幕记录 · \(app.rows.count)",systemImage:"tray.and.arrow.down")}.menuStyle(.borderlessButton).fixedSize().focusable(false).disabled(app.rows.isEmpty)
         }.foregroundColor(muted).font(.system(size:12)).padding(.horizontal,5)
     }
     var body:some View {
