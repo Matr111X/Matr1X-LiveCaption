@@ -3,7 +3,7 @@
 > **Mac 上正在播放什么，字幕就实时落在屏幕底部。** Apple Silicon 原生菜单栏应用，本机离线识别，可选翻译成简体中文。
 
 ![macOS 26+ · Apple Silicon](https://img.shields.io/badge/macOS%2026%2B-Arm64-000000?style=flat-square&logo=apple&logoColor=white)
-[![Version 2.2.5](https://img.shields.io/badge/version-2.2.5-EAC88D?style=flat-square)](https://github.com/Matr111X/Matr1X-LiveCaption/releases/tag/v2.2.5)
+[![Version 2.2.6](https://img.shields.io/badge/version-2.2.6-EAC88D?style=flat-square)](https://github.com/Matr111X/Matr1X-LiveCaption/releases/tag/v2.2.6)
 ![Whisper large-v3-turbo 8-bit](https://img.shields.io/badge/ASR-Whisper%20Turbo%208--bit-4B5CC4?style=flat-square)
 ![Audio stays on-device](https://img.shields.io/badge/audio-on--device-2E8540?style=flat-square)
 ![Personal build](https://img.shields.io/badge/build-local--signed%20%C2%B7%20not%20notarized-555555?style=flat-square)
@@ -30,7 +30,7 @@
 
 ![Matr1X LiveCaption 菜单面板：翻译方式、源语言、极速实时字幕、双语字幕、字幕样式、本地视频、检查更新](docs/menu-panel.png)
 
-**菜单面板**（v2.2.5）：翻译方式、源语言、极速开关、双语字幕与字幕样式；右上角是密钥图标（金色实心 + 绿点表示当前模型已设置密钥）和退出按钮，底部为版本号与「检查更新」。截图由 `--check` 模式直接渲染，可用同一条命令重新生成。
+**菜单面板**（v2.2.6）：翻译方式、源语言、极速开关、双语字幕与字幕样式；右上角是密钥图标（金色实心 + 绿点表示当前模型已设置密钥）和退出按钮，底部为版本号与「检查更新」。截图由 `--check` 模式直接渲染，可用同一条命令重新生成。
 
 **悬浮字幕层**示意（实际为屏幕底部的半透明浮动面板）：
 
@@ -57,7 +57,7 @@
 
 ### 安装步骤
 
-1. 从 [Releases v2.2.5](https://github.com/Matr111X/Matr1X-LiveCaption/releases/tag/v2.2.5) 下载 [`Matr1X-LiveCaption-2.2.5-arm64.dmg`](https://github.com/Matr111X/Matr1X-LiveCaption/releases/download/v2.2.5/Matr1X-LiveCaption-2.2.5-arm64.dmg)（源码包为同名 `-source.zip`）。
+1. 从 [Releases v2.2.6](https://github.com/Matr111X/Matr1X-LiveCaption/releases/tag/v2.2.6) 下载 [`Matr1X-LiveCaption-2.2.6-arm64.dmg`](https://github.com/Matr111X/Matr1X-LiveCaption/releases/download/v2.2.6/Matr1X-LiveCaption-2.2.6-arm64.dmg)（源码包为同名 `-source.zip`）。
 2. 打开 DMG，把 `Matr1X LiveCaption.app` 拖进 `Applications`，替换旧版后推出映像。
 3. 从「应用程序」启动，点击菜单栏白色 M1X 图标；按提示在「系统设置 → 隐私与安全性 → 录屏与系统录音」授权，必要时退出重开。受保护的视频可能没有音频。
 4. 首次开始字幕时下载 864 MB 语音模型——也可在弹窗里选「从本地导入…」，或命令行导入：
@@ -106,7 +106,7 @@
 
 ### 检查更新
 
-面板左下角显示 `v2.2.5`（读自 `CFBundleShortVersionString`）。「检查更新」依赖本机已安装并登录的 `gh`，未安装时会提示「无法检查更新」。
+面板左下角显示 `v2.2.6`（读自 `CFBundleShortVersionString`）。「检查更新」依赖本机已安装并登录的 `gh`，未安装时会提示「无法检查更新」。
 
 ## 🛠️ 技术栈与架构
 
