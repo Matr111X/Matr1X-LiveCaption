@@ -43,11 +43,12 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     var sourceEnd = -1.0, translationEnd = -1.0, currentSource="", currentChinese="", sealed=false
     var modelTask:URLSessionDownloadTask?
     var version:String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
-    var hasKey:Bool { Credential.load() != nil }
+    var currentProvider: Provider? { Providers.find(mode) }
+    var hasKey:Bool { if let p=currentProvider{return Credential.load(p.id) != nil}; return false }
     var testing=CommandLine.arguments.contains("--check")
     func applicationDidFinishLaunching(_ notification:Notification){
         fast=defaults.object(forKey:"fastLive") as? Bool ?? true
-        mode=defaults.string(forKey:"mode") ?? "local";lang=defaults.string(forKey:"lang") ?? "auto"
+        mode=defaults.string(forKey:"mode") ?? "local";if mode=="cloud"{mode="deepseek-flash"};lang=defaults.string(forKey:"lang") ?? "auto"
         panel.level = .screenSaver;panel.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary,.stationary,.ignoresCycle]
         panel.isOpaque=false;panel.backgroundColor = .clear;panel.hasShadow=false;panel.hidesOnDeactivate=false;panel.ignoresMouseEvents=true;panel.isMovableByWindowBackground=true
         panel.contentView?.wantsLayer=true;panel.contentView?.layer?.cornerRadius=16
@@ -60,8 +61,8 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         if testing {
             precondition(app.version.split(separator:".").count >= 2)
             KeyInput.check();Credential.check()
-            let km=KeyModel(hasKey:false);km.value="bad";km.save();precondition(km.failed && km.message != nil)
-            let kh=NSHostingController(rootView:KeyPanel(model:KeyModel(hasKey:true),close:{}));kh.view.setFrameSize(NSSize(width:340,height:400));kh.view.layoutSubtreeIfNeeded();precondition(kh.view.fittingSize.height>200 && kh.view.fittingSize.width>300)
+            let km=KeyModel(provider:Providers.list[1],hasKey:false);km.value="bad";km.save();precondition(km.failed && km.message != nil)
+            let kh=NSHostingController(rootView:KeyPanel(model:KeyModel(provider:Providers.list[0],hasKey:true),close:{}));kh.view.setFrameSize(NSSize(width:340,height:400));kh.view.layoutSubtreeIfNeeded();precondition(kh.view.fittingSize.height>200 && kh.view.fittingSize.width>300)
             let v=host.view;v.setFrameSize(v.fittingSize);v.layoutSubtreeIfNeeded()
             let rep=v.bitmapImageRepForCachingDisplay(in:v.bounds)!;v.cacheDisplay(in:v.bounds,to:rep)
             try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("M1X-menu-test.png"))
@@ -125,8 +126,9 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         popover.contentViewController?.view.window?.makeKey()
     }
     func showKeyPanel() {
+        guard let p=currentProvider else{return}
         popover.performClose(nil)
-        let model = KeyModel(hasKey: Credential.load() != nil)
+        let model = KeyModel(provider:p)
         let host = NSHostingController(rootView: KeyPanel(model:model, close:{ NSApp.stopModal() }))
         host.view.setFrameSize(NSSize(width:340,height:400));host.view.layoutSubtreeIfNeeded()
         let panel = NSPanel(contentRect:NSRect(origin:.zero,size:NSSize(width:340,height:host.view.fittingSize.height)),styleMask:[.titled,.closable],backing:.buffered,defer:false)
@@ -174,27 +176,30 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     func begin(_ url:URL?){
         guard !active else{return}
         guard SpeechModel.ready else { if testing {exit(2)}; prepareModel(); return }
+        let provider=currentProvider
         var secret=""
-        if mode=="cloud" {
-            if let key=Credential.load(){secret=key}else{
-                showKeyPanel();guard let saved=Credential.load() else{return};secret=saved
+        var env=["M1X_MODEL":SpeechModel.root.path,"HF_HUB_OFFLINE":"1"]
+        if let p=provider {
+            if let key=Credential.load(p.id){secret=key}else{
+                showKeyPanel();guard let saved=Credential.load(p.id) else{return};secret=saved
             }
-        }
-        if !testing && mode=="cloud"{
-            let a=NSAlert();a.messageText="开始新的字幕会话？";a.informativeText="本地识别。流式字幕会分次发送外语草稿、定稿及上句文本给 DeepSeek，可能增加用量，使用现有密钥，按量计费。请确保有权处理这些内容。"
-            a.addButton(withTitle:"开始");a.addButton(withTitle:"取消");NSApp.activate(ignoringOtherApps:true);guard a.runModal() == .alertFirstButtonReturn else{return}
+            env["M1X_TRANSLATE_URL"]=p.endpoint;env["M1X_TRANSLATE_MODEL"]=p.model
+            if !testing {
+                let a=NSAlert();a.messageText="开始新的字幕会话？";a.informativeText="本地识别。流式字幕会分次发送外语草稿、定稿及上句文本给 \(p.name)，可能增加用量，使用现有密钥，按量计费。请确保有权处理这些内容。"
+                a.addButton(withTitle:"开始");a.addButton(withTitle:"取消");NSApp.activate(ignoringOtherApps:true);guard a.runModal() == .alertFirstButtonReturn else{return}
+            }
         }
         generation+=1;let g=generation;active=true;file=url != nil;latest = -1;waiting=0;finished=false;rows=[];updateIcon();status=file ? "正在生成字幕…":"正在连接系统音频…";show("",status)
         let python=Process(),ff=Process(),audio=Pipe(),out=Pipe(),raw=Pipe()
         python.executableURL=Bundle.main.resourceURL!.appendingPathComponent("runtime/bin/python3.12")
         python.arguments=["-I","-B",Bundle.main.path(forResource:"engine",ofType:"py")!,lang,mode,(fast && !file) ? "fast":"normal",file ? "file":"live",file ? "batch":"stream"]
-        python.environment=ProcessInfo.processInfo.environment.merging(["M1X_MODEL":SpeechModel.root.path,"HF_HUB_OFFLINE":"1"]){_,v in v}
+        python.environment=ProcessInfo.processInfo.environment.merging(env){_,v in v}
         python.standardInput=audio;python.standardOutput=out
         ff.executableURL=Bundle.main.resourceURL!.appendingPathComponent("ffmpeg")
         ff.arguments=["-nostdin","-v","error","-protocol_whitelist","file,pipe"]+(url.map{["-i",$0.path]} ?? ["-probesize","32","-analyzeduration","1","-f","f32le","-ar","48000","-ac","1","-i","pipe:0"])+["-vn","-ac","1","-ar","16000","-f","f32le","pipe:1"]
         ff.standardOutput=audio.fileHandleForWriting;if !file{ff.standardInput=raw}
         worker=python;decoder=ff
-        do{try python.run();if mode=="cloud"{try audio.fileHandleForWriting.write(contentsOf:Data((secret+"\n").utf8))};try ff.run();audio.fileHandleForWriting.closeFile()}catch{stop(error.localizedDescription);return}
+        do{try python.run();if provider != nil{try audio.fileHandleForWriting.write(contentsOf:Data((secret+"\n").utf8))};try ff.run();audio.fileHandleForWriting.closeFile()}catch{stop(error.localizedDescription);return}
         DispatchQueue.global().async{
             var buf=Data()
             while true{let d=out.fileHandleForReading.availableData;if d.isEmpty{break};buf.append(d)

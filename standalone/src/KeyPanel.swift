@@ -2,19 +2,23 @@ import SwiftUI
 import AppKit
 
 final class KeyModel: ObservableObject {
+    let provider: Provider
     @Published var hasKey: Bool
     @Published var value: String = ""
     @Published var message: String? = nil
     @Published var failed: Bool = false
-    init(hasKey: Bool) { self.hasKey = hasKey }
+    init(provider: Provider, hasKey: Bool? = nil) {
+        self.provider = provider
+        self.hasKey = hasKey ?? (Credential.load(provider.id) != nil)
+    }
     func save() {
         let t = value.trimmingCharacters(in:.whitespacesAndNewlines)
         if let err = Credential.validate(t) { message=err; failed=true; return }
-        if Credential.set(t) == errSecSuccess { hasKey=true; value=""; message="已保存到钥匙串。"; failed=false }
+        if Credential.set(provider.id, t) == errSecSuccess { hasKey=true; value=""; message="已保存到钥匙串。"; failed=false }
         else { message="保存失败，请重试。"; failed=true }
     }
     func remove() {
-        if Credential.delete() == errSecSuccess { hasKey=false; value=""; message="已移除密钥。"; failed=false }
+        if Credential.delete(provider.id) == errSecSuccess { hasKey=false; value=""; message="已移除密钥。"; failed=false }
         else { message="移除失败，请重试。"; failed=true }
     }
 }
@@ -24,7 +28,7 @@ struct KeyField: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let box = NSView(frame: NSRect(x:0,y:0,width:268,height:30))
         let field = KeyInput(frame: NSRect(x:0,y:2,width:200,height:26))
-        field.placeholderString = "输入 DeepSeek API Key"
+        field.placeholderString = "输入 API Key"
         field.pasteButton.frame = NSRect(x:206,y:0,width:62,height:30)
         field.onText = { self.text = $0 }
         box.addSubview(field); box.addSubview(field.pasteButton)
@@ -46,13 +50,14 @@ struct KeyPanel: View {
         VStack(alignment:.leading,spacing:13){
             HStack(spacing:8){
                 Image(systemName:"key.fill").font(.system(size:14)).foregroundColor(accent)
-                Text("DeepSeek API 密钥").font(.system(size:15,weight:.semibold))
+                Text("\(model.provider.name) API 密钥").font(.system(size:15,weight:.semibold))
                 Spacer()
             }
             HStack(spacing:7){
                 Circle().fill(model.hasKey ? good : muted).frame(width:8,height:8)
                 Text(model.hasKey ? "已设置密钥" : "未设置密钥").font(.system(size:12)).foregroundColor(model.hasKey ? good : muted)
             }
+            Text(model.provider.model).font(.system(size:11)).foregroundColor(muted)
             KeyField(text:$model.value).frame(width:268,height:30)
             HStack(spacing:6){
                 Image(systemName: model.failed ? "xmark.circle.fill":"checkmark.circle.fill").foregroundColor(model.failed ? bad : good)

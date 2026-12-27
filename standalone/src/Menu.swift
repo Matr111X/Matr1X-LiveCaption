@@ -48,7 +48,7 @@ struct CaptionMenu: View {
                     Image(systemName: app.hasKey ? "key.fill":"key").font(.system(size:15,weight:.semibold)).foregroundColor(app.hasKey ? accent:muted)
                     Circle().fill(app.hasKey ? good:Color(white:0.4)).frame(width:5,height:5).offset(x:2,y:-3)
                 }.frame(width:26,height:28).contentShape(Rectangle())
-            }.focusable(false).help(app.hasKey ? "已设置 DeepSeek API 密钥":"未设置 DeepSeek API 密钥").accessibilityLabel("管理 DeepSeek API 密钥").disabled(live)
+            }.focusable(false).help(app.currentProvider.map{ app.hasKey ? "已设置 \($0.name) 密钥":"未设置 \($0.name) 密钥" } ?? "选择联网模型后配置密钥").accessibilityLabel("管理 API 密钥").disabled(live || app.currentProvider == nil)
             Button {run("quit")} label:{Image(systemName:"power").font(.system(size:14)).foregroundColor(muted).frame(width:25,height:28).contentShape(Rectangle())}.focusable(false).help("退出 Matr1X LiveCaption").accessibilityLabel("退出")
         }.padding(.horizontal,3).padding(.bottom,3)
     }
@@ -84,7 +84,7 @@ struct CaptionMenu: View {
         VStack(spacing:11){
             header;start
             group {
-                select("翻译方式","globe",app.mode,[("cloud","DeepSeek 联网"),("apple","Apple 离线"),("local","仅原文")],"mode:").help("Apple 离线翻译需要安装语言包")
+                select("翻译方式","globe",app.mode,Providers.list.map{($0.id,$0.name)}+[("apple","Apple 离线"),("local","仅原文")],"mode:").help("选择联网翻译模型，或使用 Apple 离线 / 仅原文")
                 select("源语言","character.bubble",app.lang,"auto en ja ru ko de fr it es pt nl pl sv tr uk ar hi zh".split(separator:" ").map{(String($0),app.name(String($0)))},"lang:")
                 Divider();setting("极速实时字幕","bolt","fast",app.fast).disabled(live)
             }
