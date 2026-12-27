@@ -151,7 +151,7 @@ def finish(row,prev):
         row['error']='翻译失败，请检查网络、余额或密钥'
         if not row.get("draft"):emit(row)
 _qwen=None;_qwen_lock=threading.Lock()
-def qwen_translate(text):
+def qwen_translate(text,prev=''):
     global _qwen
     import mlx_lm
     with _qwen_lock:
@@ -160,12 +160,16 @@ def qwen_translate(text):
             if not mp:raise ValueError('local model path missing')
             _qwen=mlx_lm.load(mp)
         model_,tok_=_qwen
-        msgs=[{'role':'user','content':'Translate to Simplified Chinese, output only the translation: '+text}]
+        parts=[]
+        if prev:parts.append('Previous sentence: '+prev)
+        parts.append('Translate the following to Simplified Chinese. Output only the translation:')
+        parts.append(text)
+        msgs=[{'role':'user','content':'\n'.join(parts)}]
         prompt=tok_.apply_chat_template(msgs,tokenize=False,add_generation_prompt=True)
         return mlx_lm.generate(model_,tok_,prompt=prompt,max_tokens=128).strip()
-def finish_local(row,seal):
+def finish_local(row,seal,prev=''):
     try:
-        zh=qwen_translate(row['src'])
+        zh=qwen_translate(row['src'],prev)
         out=dict(row,zh=zh)
         if not seal:out['draft']=True
         emit(out)
@@ -196,9 +200,10 @@ with concurrent.futures.ThreadPoolExecutor(3) as pool:
         elif local_mt:
             if streaming:emit(dict(row,draft=True))
             seal=(mode=='qwen') and (not draft)
-            pending.append(pool.submit(finish_local,dict(row),seal))
+            prev_ctx=prev if last==lang and not fast else ''
+            pending.append(pool.submit(finish_local,dict(row),seal,prev_ctx))
             if mode=='hybrid' and not draft:
-                pending.append(pool.submit(finish,dict(row),prev if last==lang and not fast else ''))
+                pending.append(pool.submit(finish,dict(row),prev_ctx))
             pending=[f for f in pending if not f.done()]
         elif cloud:
             if not draft and fast:

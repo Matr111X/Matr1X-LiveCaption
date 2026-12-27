@@ -1,4 +1,4 @@
-Matr1X LiveCaption 2.3.1 — third-party components (personal build)
+Matr1X LiveCaption 2.3.2 — third-party components (personal build)
 
 CPython 3.12.16 / python-build-standalone: PSF license (runtime/lib/python3.12/LICENSE.txt). https://github.com/astral-sh/python-build-standalone
 MLX / MLX Whisper (modified to defer optional word alignment imports): Apple Inc.; https://github.com/ml-explore/mlx and https://github.com/ml-explore/mlx-examples/tree/main/whisper
