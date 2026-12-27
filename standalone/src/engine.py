@@ -26,8 +26,8 @@ def decode_live(x,preview):
     ctx=net.dims.n_audio_ctx
     try:
         if preview:
-            net.dims.n_audio_ctx=750
-            net.encoder._positional_embedding=pos[:750]
+            net.dims.n_audio_ctx=550
+            net.encoder._positional_embedding=pos[:net.dims.n_audio_ctx]
         frames=net.dims.n_audio_ctx*2
         mel=log_mel_spectrogram(x,n_mels=net.dims.n_mels,padding=frames*160)
         opts=replace(options,sample_len=3 if len(x)<16000 else 12) if preview else options
@@ -67,7 +67,7 @@ def chunks():
     vad=ort.InferenceSession(str(base/'silero_vad.onnx'),opt,providers=['CPUExecutionProvider'])
     state=np.zeros((2,1,128),np.float32);ctx=np.zeros(64,np.float32)
     buf=[];n=quiet=voice=preview=0
-    thresholds=(26,60) if fast else (38,79)
+    thresholds=(21,60) if fast else (38,79)
     while data:=sys.stdin.buffer.read(2048):
         x=np.frombuffer(data.ljust(2048,b'\0'),'<f4');n+=1
         prob,state=vad.run(None,{'input':np.concatenate((ctx,x))[None,:],'state':state,'sr':np.array(16000,dtype=np.int64)})
@@ -117,6 +117,9 @@ with concurrent.futures.ThreadPoolExecutor(3) as pool:
             if fast and draft and len(x)<16000:
                 # Do not send an incomplete second clause to the translator.
                 text=text.split('、',1)[0].rstrip('�').strip()
+                # A token-limited preview can end in a guessed or partial word.
+                if len(r.tokens)>=3 and ' ' in text:
+                    text=text.rsplit(' ',1)[0].strip()
         else:
             out=mlx_whisper.transcribe(x,path_or_hf_repo=model,language=None if source=='auto' else source,verbose=None,temperature=0.0,condition_on_previous_text=False)
             text=out['text'].strip();lang=out['language']

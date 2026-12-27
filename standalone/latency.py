@@ -25,4 +25,4 @@ for i,(lang,start) in enumerate(clips):
     rows=[(round(s-start,3),e['lang'],e['src'],e.get('draft',False),round(e['end']-start,3)) for s,e in events if start<e['end']<=stop]
     print(lang,rows,flush=True)
     assert rows and rows[0][1]==lang and sum(l==lang and not draft for _,l,_,draft,_ in rows)==2
-    if mode=='fast': assert rows[0][3] and rows[0][-1]<0.9, 'late first preview'
+    if mode=='fast': assert rows[0][3] and rows[0][-1]<0.73, 'late first preview'
