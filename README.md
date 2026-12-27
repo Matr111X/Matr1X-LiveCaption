@@ -8,7 +8,7 @@
 ![Audio stays on-device](https://img.shields.io/badge/audio-on--device-2E8540?style=flat-square)
 ![Personal build](https://img.shields.io/badge/build-local--signed%20%C2%B7%20not%20notarized-555555?style=flat-square)
 
-**⚡ 流式草稿** · **🌍 自动语种识别** · **🔒 默认离线** · **🧠 六家翻译模型**
+**⚡ 流式草稿** · **🌍 自动语种识别** · **🔒 默认离线** · **💬 本地 / 混合 / 模型三种翻译**
 
 ---
 
@@ -20,7 +20,7 @@
 | ⚡ **极速流式** | 默认开启：预热解码器，短上下文先出草稿（可能修订），停顿后定稿恢复完整编码窗口；草稿不进入计数与缓存 |
 | 🌍 **17 种源语言** | 自动检测或手动指定 `en ja ru ko de fr it es pt nl pl sv tr uk ar hi zh` |
 | 🎬 **本地视频** | 从菜单导入本地视频，ffmpeg 抽取音轨，以常规精度生成字幕 |
-| 🌐 **三种翻译方式** | 仅原文（默认，零联网）· Apple 离线翻译（需系统语言包）· 联网翻译（OpenAI 兼容接口，SSE 流式输出） |
+| 🌐 **五种翻译方式** | 本地翻译（内置 Qwen2.5-1.5B，离线零成本）· 混合翻译（本地先出译文，DeepSeek 再校正）· 模型翻译（六家模型，OpenAI 兼容，SSE 流式）· Apple 离线 · 仅原文 |
 | 🔑 **每模型独立密钥** | 右上角钥匙图标打开面板，`⌘V` 或「粘贴」保存；存于本机钥匙串，不随安装包迁移；已设置时菜单图标显示金色实心钥匙 + 绿点 |
 | 🪟 **字幕外观** | 双语开关、字号 21–37 pt、背景 0–100%、拖动定位（位置持久化）、预览字幕 |
 | 🛡 **数据边界** | 音频全程留在本机；联网翻译只在确认弹窗后发送字幕草稿、定稿与上句文本，不发送音频 |
@@ -52,7 +52,7 @@
 |---|---|
 | 芯片 | Apple Silicon（arm64） |
 | 系统 | macOS 26 或更高 |
-| 空间 | 约 4 GB（DMG 约 132 MB + 语音模型 864 MB） |
+| 空间 | 约 2 GB（DMG 约 147 MB + 语音模型 864 MB + 本地翻译模型 840 MB，后两者按需下载） |
 | 网络 | 仅首次下载模型与使用联网翻译时需要 |
 
 ### 安装步骤
@@ -67,7 +67,9 @@
    ```
 
    权重下载自 [Hugging Face](https://huggingface.co/mlx-community/whisper-large-v3-turbo-8bit/resolve/62103fc276a35fdc76e318f314d8ff47987fba89/model.safetensors)，经 SHA-256 校验后保存到 `~/Library/Application Support/Matr1X LiveCaption/WhisperTurbo-8bit-v1`，升级应用无需重新下载。
-5. 需要联网翻译时，在钥匙面板填入对应模型的 API Key。
+5. 需要联网翻译（模型翻译 / 混合翻译）时，在钥匙面板填入对应模型的 API Key。
+
+6. 本地翻译 / 混合翻译需要内置翻译模型（约 840 MB），首次选择时按提示下载到 `~/Library/Application Support/Matr1X LiveCaption/Qwen2.5-1.5B-4bit`，下载自 `mlx-community/Qwen2.5-1.5B-Instruct-4bit`。
 
 > ⚠️ 安装包是本地签名、未经 Apple 公证的个人构建。在别的 Mac 上可能被 Gatekeeper 拦截——请先核对来源与 SHA-256，不要关闭系统安全保护。
 
@@ -79,9 +81,11 @@
 
 | 方式 | 面板选项 | 联网 | 说明 |
 |---|---|---|---|
-| 仅原文 | 仅原文 | 否 | 自动识别语言，语音与文字都留在本机（新用户默认） |
+| 本地翻译 | 本地翻译 | 否 | 内置 Qwen2.5-1.5B（4-bit，约 840 MB），完全离线、零成本、无需密钥 |
+| 混合翻译 | 混合翻译 | 是 | 本地 Qwen 先出译文（快），DeepSeek Flash 再校正成更地道的终稿 |
+| 模型翻译 | 模型翻译 ▸（子菜单选具体模型） | 是 | OpenAI 兼容接口，经确认后发送字幕文本，按量计费，需自备密钥 |
 | Apple 离线 | Apple 离线 | 否 | 需在「系统设置 → 语言与地区」下载源语言与简体中文语言包 |
-| 联网翻译 | 下列 6 个模型 | 是 | 经确认后发送字幕文本，按量计费，需自备密钥 |
+| 仅原文 | 仅原文 | 否 | 自动识别语言，语音与文字都留在本机（新用户默认） |
 
 | 提供方 | 面板名 | 模型 ID | 接口主机 |
 |---|---|---|---|
@@ -118,7 +122,7 @@
 | 语音识别 | Whisper large-v3-turbo · 8-bit（`mlx-community/whisper-large-v3-turbo-8bit`，MLX / `mlx-whisper` 0.4.3） |
 | 模型校验 | 固定 863,659,156 字节 + SHA-256 `1dffa280…3629df` + 8-bit 配置 |
 | VAD | Silero VAD ONNX · ONNX Runtime 1.32（单线程 CPU） |
-| 翻译 | Apple Translation 框架（离线）或 OpenAI 兼容 `/v1/chat/completions`（SSE 流式） |
+| 翻译 | 本地 Qwen2.5-1.5B 4-bit（MLX / `mlx-lm`）· Apple Translation 框架 · OpenAI 兼容 `/v1/chat/completions`（SSE 流式） |
 | 运行时 | 自包含 arm64 CPython 3.12.16（`python-build-standalone`，`-I -B` 启动） |
 | 密钥 | macOS 钥匙串 |
 | 打包 | `swiftc` + `codesign` + `dmgbuild`（Pillow 生成安装窗口背景） |
@@ -131,8 +135,10 @@ flowchart LR
     D -->|"草稿 draft / 定稿"| E{"翻译方式"}
     E -->|"仅原文"| F["字幕行 JSON"]
     E -->|"Apple 离线"| G["TranslationSession"]
-    E -->|"联网"| H["OpenAI 兼容 API"]
+    E -->|"本地 / 混合草稿"| J["Qwen2.5-1.5B · MLX"]
+    E -->|"模型翻译 / 混合终稿"| H["OpenAI 兼容 API"]
     G --> F
+    J --> F
     H --> F
     F -->|"stdout 每行一条"| I["Swift 悬浮字幕层"]
 ```
@@ -218,7 +224,7 @@ bash verify-full.sh
 - [ ] 悬浮字幕演示 GIF
 - [ ] 字幕历史与导出（当前版本不保存字幕文件）
 - [ ] Developer ID 签名与 Apple 公证分发
-- [ ] 本地翻译模型
+- [x] 本地翻译模型（Qwen2.5-1.5B 4-bit）
 
 欢迎在 Issue 里提想法。
 
