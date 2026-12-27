@@ -75,21 +75,26 @@ struct KeyPanel: View {
             }
             HStack(spacing:7){
                 Circle().fill(model.hasKey ? good : muted).frame(width:8,height:8)
-                Text(model.hasKey ? "已设置密钥" : "未设置密钥").font(.system(size:12)).foregroundColor(model.hasKey ? good : muted)
+                Text(model.hasKey ? "已设置密钥" : "未设置密钥")
+                    .font(.system(size:11,weight:.medium))
+                    .foregroundColor(model.hasKey ? good : muted)
+                    .padding(.horizontal,9).padding(.vertical,3)
+                    .background(model.hasKey ? good.opacity(0.14) : Color.white.opacity(0.07), in: Capsule())
+                Spacer()
+                Text(model.provider.model).font(.system(size:11,design:.monospaced)).foregroundColor(muted)
             }
-            Text("模型：\(model.provider.model)").font(.system(size:11)).foregroundColor(muted)
             KeyField(text:$model.value).frame(width:268,height:30)
             HStack(spacing:6){
                 Image(systemName: model.failed ? "xmark.circle.fill":"checkmark.circle.fill").foregroundColor(model.failed ? bad : good)
                 Text(model.message ?? " ").foregroundColor(model.failed ? bad : good)
             }.font(.system(size:12)).opacity(model.message == nil ? 0 : 1)
-            Text("密钥仅保存在本机钥匙串。联网翻译会发送字幕文本并按量计费。").font(.system(size:11)).foregroundColor(muted).fixedSize(horizontal:false,vertical:true)
             HStack(spacing:10){
                 Button("移除密钥"){ model.remove() }.buttonStyle(.bordered).disabled(!model.hasKey)
                 Spacer()
                 Button("取消"){ close() }.buttonStyle(.bordered)
                 Button("保存"){ model.save() }.buttonStyle(.borderedProminent).tint(accent)
             }
+            Text("密钥仅保存在本机钥匙串。联网翻译会发送字幕文本并按量计费。").font(.system(size:11)).foregroundColor(muted).fixedSize(horizontal:false,vertical:true)
         }
         .padding(16).frame(width:340)
         .background(Color(red:0.085,green:0.086,blue:0.097)).environment(\.colorScheme,.dark)
