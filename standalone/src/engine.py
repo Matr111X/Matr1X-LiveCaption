@@ -11,7 +11,8 @@ assert (Path(model)/'weights.safetensors').is_file() and json.loads((Path(model)
 T_URL=os.environ.get('M1X_TRANSLATE_URL','https://api.deepseek.com/v1/chat/completions')
 T_MODEL=os.environ.get('M1X_TRANSLATE_MODEL','deepseek-v4-flash')
 source,mode=sys.argv[1:3]
-cloud=mode not in ('apple','local')
+cloud=mode not in ('apple','local','qwen','hybrid')
+local_mt=mode in ('qwen','hybrid')
 key=sys.stdin.buffer.readline(514).decode('ascii').strip() if cloud else ''
 fast='fast' in sys.argv
 filemode='file' in sys.argv
@@ -149,6 +150,27 @@ def finish(row,prev):
     except Exception:
         row['error']='翻译失败，请检查网络、余额或密钥'
         if not row.get("draft"):emit(row)
+_qwen=None;_qwen_lock=threading.Lock()
+def qwen_translate(text):
+    global _qwen
+    import mlx_lm
+    with _qwen_lock:
+        if _qwen is None:
+            mp=os.environ.get('M1X_QWEN_MODEL','')
+            if not mp:raise ValueError('local model path missing')
+            _qwen=mlx_lm.load(mp)
+        model_,tok_=_qwen
+        msgs=[{'role':'user','content':'Translate to Simplified Chinese, output only the translation: '+text}]
+        prompt=tok_.apply_chat_template(msgs,tokenize=False,add_generation_prompt=True)
+        return mlx_lm.generate(model_,tok_,prompt=prompt,max_tokens=128).strip()
+def finish_local(row,seal):
+    try:
+        zh=qwen_translate(row['src'])
+        out=dict(row,zh=zh)
+        if not seal:out['draft']=True
+        emit(out)
+    except Exception:
+        if seal:emit(dict(row,error='本地翻译失败'))
 with concurrent.futures.ThreadPoolExecutor(3) as pool:
     prev=last='';pending=[]
     for start,end,x,draft in work():
@@ -169,7 +191,16 @@ with concurrent.futures.ThreadPoolExecutor(3) as pool:
         if not text:continue
         row=dict(start=start,end=end,src=text,lang=lang,zh='')
         if draft:row['draft']=True
-        if cloud and lang not in ('zh','yue'):
+        if lang in ('zh','yue') or mode in ('local','apple'):
+            emit(row)
+        elif local_mt:
+            if streaming:emit(dict(row,draft=True))
+            seal=(mode=='qwen') and (not draft)
+            pending.append(pool.submit(finish_local,dict(row),seal))
+            if mode=='hybrid' and not draft:
+                pending.append(pool.submit(finish,dict(row),prev if last==lang and not fast else ''))
+            pending=[f for f in pending if not f.done()]
+        elif cloud:
             if not draft and fast:
                 with lock:cached=cache.get(text)
                 if cached:
@@ -177,5 +208,6 @@ with concurrent.futures.ThreadPoolExecutor(3) as pool:
             if streaming:emit(dict(row,draft=True))
             pending.append(pool.submit(finish,row,prev if last==lang and not fast else ''))
             pending=[f for f in pending if not f.done()]
-        else:emit(row)
+        else:
+            emit(row)
         if not draft:prev,last=text,lang

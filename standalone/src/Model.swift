@@ -53,3 +53,9 @@ extension App {
         } else { status="模型就绪 · 按 ⌃⌥L 开始字幕";show("",status) }
     }
 }
+
+enum TranslationModel {
+    static let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Matr1X LiveCaption/Qwen2.5-1.5B-4bit")
+    static let weights = root.appendingPathComponent("model.safetensors")
+    static var ready: Bool { ((try? weights.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 0) > 500_000_000 }
+}

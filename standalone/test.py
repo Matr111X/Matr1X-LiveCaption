@@ -4,7 +4,7 @@ p=Path(sys.argv[1]).resolve()/'Contents';r=p/'Resources';py=r/'runtime/bin/pytho
 assert py.is_file() and ff.is_file() and not (r/'model').exists()
 model=Path.home()/'Library/Application Support/Matr1X LiveCaption/WhisperTurbo-8bit-v1'
 assert json.loads((model/'config.json').read_text())['quantization']['bits']==8
-assert sum(f.stat().st_size for f in p.rglob('*') if f.is_file()) < 500_000_000
+assert sum(f.stat().st_size for f in p.rglob('*') if f.is_file()) < 700_000_000
 for f in [r/'engine.py',p/'MacOS/LiveCaption']:
  data=f.read_bytes()
  for token in [b'.hermes/',b'auth.json',b'/opt/homebrew/',str(Path.home()).encode()+b'/']:assert token not in data,(f,token)

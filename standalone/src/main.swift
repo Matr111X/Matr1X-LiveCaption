@@ -45,7 +45,8 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     var modelTask:URLSessionDownloadTask?
     var version:String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
     var currentProvider: Provider? { Providers.find(mode) }
-    var hasKey:Bool { if let p=currentProvider{return Credential.load(p.id) != nil}; return false }
+    var cloudProvider: Provider? { mode=="hybrid" ? Providers.find("deepseek-flash") : currentProvider }
+    var hasKey:Bool { if let p=cloudProvider{return Credential.load(p.id) != nil}; return false }
     var testing=CommandLine.arguments.contains("--check")
     func applicationDidFinishLaunching(_ notification:Notification){
         fast=defaults.object(forKey:"fastLive") as? Bool ?? true
@@ -128,7 +129,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         popover.contentViewController?.view.window?.makeKey()
     }
     func showKeyPanel() {
-        let p=currentProvider ?? Providers.list[0]
+        let p=cloudProvider ?? Providers.list[0]
         popover.performClose(nil)
         if let w=keyWindow, w.isVisible { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps:true); return }
         let model = KeyModel(provider:p)
@@ -226,9 +227,13 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     func begin(_ url:URL?){
         guard !active else{return}
         guard SpeechModel.ready else { if testing {exit(2)}; prepareModel(); return }
-        let provider=currentProvider
+        if (mode=="qwen" || mode=="hybrid") && !TranslationModel.ready {
+            let a=NSAlert();a.messageText="本地翻译模型未安装";a.informativeText="需要 Qwen2.5-1.5B（约 840 MB）。安装后即可离线翻译。";a.addButton(withTitle:"好");NSApp.activate(ignoringOtherApps:true);a.runModal();return
+        }
+        let provider=cloudProvider
         var secret=""
         var env=["M1X_MODEL":SpeechModel.root.path,"HF_HUB_OFFLINE":"1"]
+        if mode=="qwen" || mode=="hybrid" { env["M1X_QWEN_MODEL"]=TranslationModel.root.path }
         if let p=provider {
             if let key=Credential.load(p.id){secret=key}else{
                 showKeyPanel();return

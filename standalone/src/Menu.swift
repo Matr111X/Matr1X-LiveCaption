@@ -86,7 +86,7 @@ struct CaptionMenu: View {
         VStack(spacing:11){
             header;start
             group {
-                select("翻译方式","globe",app.mode,Providers.list.map{($0.id,$0.name)}+[("apple","Apple 离线"),("local","仅原文")],"mode:").help("选择联网翻译模型，或使用 Apple 离线 / 仅原文")
+                select("翻译方式","globe",app.mode,[("hybrid","混合翻译"),("qwen","本地翻译")]+Providers.list.map{($0.id,$0.name)}+[("apple","Apple 离线"),("local","仅原文")],"mode:").help("本地翻译离线运行，混合翻译先本地出译文再由云端校正")
                 select("源语言","character.bubble",app.lang,"auto en ja ru ko de fr it es pt nl pl sv tr uk ar hi zh".split(separator:" ").map{(String($0),app.name(String($0)))},"lang:")
                 Divider();setting("极速实时字幕","bolt","fast",app.fast).disabled(live)
             }
