@@ -38,7 +38,7 @@ struct CaptionMenu: View {
         HStack(spacing:10){
             Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:43,height:43).clipShape(RoundedRectangle(cornerRadius:10,style:.continuous))
             VStack(alignment:.leading,spacing:4){
-                Text("Matr1X LiveCaption").font(.system(size:16,weight:.semibold))
+                HStack(spacing:6){Text("Matr1X LiveCaption").font(.system(size:16,weight:.semibold));Text("v\(app.version)").font(.system(size:11)).foregroundColor(muted)}
                 HStack(spacing:6){Circle().fill(live ? accent:muted).frame(width:6,height:6);Text(app.status).font(.system(size:11)).foregroundColor(muted).lineLimit(2).help(app.status)}
             }
             Spacer(minLength:0)
