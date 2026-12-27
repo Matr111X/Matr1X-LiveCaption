@@ -1,8 +1,8 @@
-# Matr1X LiveCaption 2.2.0 · 8-bit
+# Matr1X LiveCaption 2.2.1 · 8-bit
 
 Apple Silicon · macOS 26+。菜单栏实时字幕、双语翻译、本地视频转字幕和 SRT / TXT 导出。
 
-[独立安装包及说明](https://github.com/Matr111X/Matr1X-LiveCaption/releases/tag/v2.2.0) · [应用源码](standalone/src)
+[独立安装包及说明](https://github.com/Matr111X/Matr1X-LiveCaption/releases/tag/v2.2.1) · [应用源码](standalone/src)
 
 使用预编译版请下载 DMG。应用为本地签名，未经 Apple 公证。首次采集系统音频需要在系统设置中授权。语音识别在本机运行；Apple 翻译需要语言包，DeepSeek 翻译会发送字幕文本，需自行配置密钥，密钥保存在本机钥匙串。
 

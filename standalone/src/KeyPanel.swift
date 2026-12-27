@@ -1,8 +1,8 @@
 import SwiftUI
 import AppKit
 
-final class KeyModel: ObservableObject {
-    let provider: Provider
+final class KeyModel: NSObject, ObservableObject {
+    @Published var provider: Provider
     @Published var hasKey: Bool
     @Published var value: String = ""
     @Published var message: String? = nil
@@ -10,6 +10,14 @@ final class KeyModel: ObservableObject {
     init(provider: Provider, hasKey: Bool? = nil) {
         self.provider = provider
         self.hasKey = hasKey ?? (Credential.load(provider.id) != nil)
+    }
+    func switchProvider(_ p: Provider) {
+        provider = p
+        hasKey = Credential.load(p.id) != nil
+        value = ""; message = nil; failed = false
+    }
+    @objc func pickProvider(_ item: NSMenuItem) {
+        if let id = item.representedObject as? String, let p = Providers.find(id) { switchProvider(p) }
     }
     func save() {
         let t = value.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -50,14 +58,26 @@ struct KeyPanel: View {
         VStack(alignment:.leading,spacing:13){
             HStack(spacing:8){
                 Image(systemName:"key.fill").font(.system(size:14)).foregroundColor(accent)
-                Text("\(model.provider.name) API 密钥").font(.system(size:15,weight:.semibold))
+                Button {
+                    let menu = NSMenu()
+                    for p in Providers.list {
+                        let it = menu.addItem(withTitle:p.name, action:#selector(KeyModel.pickProvider(_:)), keyEquivalent:"")
+                        it.representedObject = p.id; it.target = model; it.state = p.id == model.provider.id ? .on : .off
+                    }
+                    menu.popUp(positioning:nil, at:NSEvent.mouseLocation, in:nil)
+                } label: {
+                    HStack(spacing:6){
+                        Text(model.provider.name).font(.system(size:15,weight:.semibold))
+                        Image(systemName:"chevron.up.chevron.down").font(.system(size:9)).foregroundColor(muted)
+                    }.contentShape(Rectangle())
+                }.focusable(false)
                 Spacer()
             }
             HStack(spacing:7){
                 Circle().fill(model.hasKey ? good : muted).frame(width:8,height:8)
                 Text(model.hasKey ? "已设置密钥" : "未设置密钥").font(.system(size:12)).foregroundColor(model.hasKey ? good : muted)
             }
-            Text(model.provider.model).font(.system(size:11)).foregroundColor(muted)
+            Text("模型：\(model.provider.model)").font(.system(size:11)).foregroundColor(muted)
             KeyField(text:$model.value).frame(width:268,height:30)
             HStack(spacing:6){
                 Image(systemName: model.failed ? "xmark.circle.fill":"checkmark.circle.fill").foregroundColor(model.failed ? bad : good)
