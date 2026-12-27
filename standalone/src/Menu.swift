@@ -6,6 +6,7 @@ struct CaptionMenu: View {
     var expanded:Bool { app.expanded }
     let accent=Color(red:0.93,green:0.80,blue:0.57)
     let muted=Color(white:0.69)
+    let good=Color(red:0.42,green:0.85,blue:0.5)
     var live:Bool {app.active}
     func icon(_ symbol:String)->some View {
         Image(systemName:symbol).font(.system(size:14,weight:.medium)).foregroundColor(accent).frame(width:20)
@@ -42,7 +43,12 @@ struct CaptionMenu: View {
                 HStack(spacing:6){Circle().fill(live ? accent:muted).frame(width:6,height:6);Text(app.status).font(.system(size:11)).foregroundColor(muted).lineLimit(2).help(app.status)}
             }
             Spacer(minLength:0)
-            Button {run("key")} label:{Image(systemName:"key").foregroundColor(accent).frame(width:22,height:28)}.help("管理 DeepSeek API 密钥").accessibilityLabel("管理 DeepSeek 密钥").disabled(live)
+            Button {run("key")} label:{
+                ZStack(alignment:.topTrailing){
+                    Image(systemName: app.hasKey ? "key.fill":"key").font(.system(size:15,weight:.semibold)).foregroundColor(app.hasKey ? accent:muted)
+                    Circle().fill(app.hasKey ? good:Color(white:0.4)).frame(width:5,height:5).offset(x:2,y:-3)
+                }.frame(width:26,height:28).contentShape(Rectangle())
+            }.help(app.hasKey ? "已设置 DeepSeek API 密钥":"未设置 DeepSeek API 密钥").accessibilityLabel("管理 DeepSeek API 密钥").disabled(live)
             Button {run("quit")} label:{Image(systemName:"power").font(.system(size:14)).foregroundColor(muted).frame(width:25,height:28).contentShape(Rectangle())}.help("退出 Matr1X LiveCaption").accessibilityLabel("退出")
         }.padding(.horizontal,3).padding(.bottom,3)
     }

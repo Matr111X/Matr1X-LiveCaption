@@ -51,6 +51,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     var sourceEnd = -1.0, translationEnd = -1.0, currentSource="", currentChinese="", sealed=false
     var modelTask:URLSessionDownloadTask?
     var version:String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
+    var hasKey:Bool { Credential.load() != nil }
     var testing=CommandLine.arguments.contains("--check")
     func applicationDidFinishLaunching(_ notification:Notification){
         fast=defaults.object(forKey:"fastLive") as? Bool ?? true
@@ -142,7 +143,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         panel.contentViewController = host
         panel.center(); panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
-        NSApp.runModal(for: panel); panel.orderOut(nil)
+        NSApp.runModal(for: panel); panel.orderOut(nil); refreshMenu()
     }
     func name(_ k:String)->String{k=="auto" ? "自动检测":Locale(identifier:"zh_CN").localizedString(forLanguageCode:k) ?? k}
     @objc func pickOption(_ option:NSMenuItem){if let id=option.representedObject as? String {performMenu(id)}}

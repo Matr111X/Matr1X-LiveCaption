@@ -1,4 +1,4 @@
-Matr1X LiveCaption 2.1.5   |   8-bit 分离版
+Matr1X LiveCaption 2.1.6   |   8-bit 分离版
 Apple Silicon · macOS 26 或更高版本 · 建议至少预留 4 GB 空间
 
 安装
