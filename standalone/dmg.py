@@ -2,7 +2,7 @@ from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
 import dmgbuild,os,math,random,subprocess
 os.chdir(Path(__file__).resolve().parent)
-name='Matr1X LiveCaption.app';out=Path.home()/'Downloads/Matr1X-LiveCaption-2.2.6-arm64.dmg'
+name='Matr1X LiveCaption.app';out=Path.home()/'Downloads/Matr1X-LiveCaption-2.2.7-arm64.dmg'
 W,H=720,604
 positions={name:(174,239),'Applications':(546,239),'说明.txt':(617,385)}
 k=3
@@ -29,7 +29,7 @@ for i in range(42):
   pts.append((u,v))
  level=.25+.75*(1-a)**1.5
  line(pts,.48,tuple(round(b+(c-b)*level) for b,c in zip((26,23,23),(255,219,150))))
-txt(40,33,'Matr1X',16,gold,1);txt(40,78,'LiveCaption',42,'#FFFAEF',1);txt(42,116,'2.2.6    /    Apple Silicon    /    macOS 26+',13,'#DDD5C9')
+txt(40,33,'Matr1X',16,gold,1);txt(40,78,'LiveCaption',42,'#FFFAEF',1);txt(42,116,'2.2.7    /    Apple Silicon    /    macOS 26+',13,'#DDD5C9')
 line([(0,142),(720,142)],1.4,'#D7AF72')
 line([(306,239),(414,239)],2.5,'#876433');line([(400,225),(414,239),(400,253)],2.5,'#876433')
 line([(40,331),(680,331)],.75,'#CBBDA7')
@@ -41,4 +41,4 @@ for scale in [1,2]:
 subprocess.run(['swift','Labels.swift'],check=True)
 if os.getenv('ART_ONLY'):quit()
 assert not out.exists()
-dmgbuild.build_dmg(str(out),'Matr1X LiveCaption 2.2.6',settings=dict(format='ULFO',size='850000000',files=["out/"+name,'说明.txt'],symlinks={'Applications':'/Applications'},icon_locations=positions,background=str(Path('Install.png').resolve()),icon='src/LiveCaption.icns',window_rect=((180,120),(W,H)),icon_size=86,text_size=13))
+dmgbuild.build_dmg(str(out),'Matr1X LiveCaption 2.2.7',settings=dict(format='ULFO',size='850000000',files=["out/"+name,'说明.txt'],symlinks={'Applications':'/Applications'},icon_locations=positions,background=str(Path('Install.png').resolve()),icon='src/LiveCaption.icns',window_rect=((180,120),(W,H)),icon_size=86,text_size=13))

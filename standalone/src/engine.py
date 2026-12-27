@@ -25,14 +25,18 @@ if live:
     options=DecodingOptions(language=None if source=='auto' else source,without_timestamps=True,sample_len=80)
 
 def decode_live(x,preview):
-    # Only shorten the silence padding for interim text. Restore the full encoder for finals.
+    # Size the encoder window to the audio (both preview and final). Full 30s window wastes ~870ms on zero padding.
     pos=net.encoder._positional_embedding
     ctx=net.dims.n_audio_ctx
     try:
         if preview:
-            net.dims.n_audio_ctx=550
-            net.encoder._positional_embedding=pos[:net.dims.n_audio_ctx]
-        frames=net.dims.n_audio_ctx*2
+            win=550
+        else:
+            n_mel=max(1,len(x)//160)
+            win=min(ctx,max(550,n_mel//2+100))
+        net.dims.n_audio_ctx=win
+        net.encoder._positional_embedding=pos[:win]
+        frames=win*2
         mel=log_mel_spectrogram(x,n_mels=net.dims.n_mels,padding=frames*160)
         opts=replace(options,sample_len=3 if len(x)<16000 else 12) if preview else options
         return net.decode(pad_or_trim(mel,frames,axis=-2).astype(mx.float16),opts)
