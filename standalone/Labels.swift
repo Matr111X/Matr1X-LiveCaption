@@ -6,7 +6,7 @@ for scale in [1,2] {
     rep.size=NSSize(width:720,height:604)
     let ctx=NSGraphicsContext(bitmapImageRep:rep)!
     NSGraphicsContext.saveGraphicsState();NSGraphicsContext.current=ctx
-    for (text,y,pt,weight,color) in [("拖动左侧应用到右侧文件夹",370.0,21.0,NSFont.Weight.semibold,0x242121),("安装后从「应用程序」打开，按 Control + Option + L 开始字幕。",410.0,14.0,NSFont.Weight.regular,0x564D40)] {
+    for (text,y,pt,weight,color) in [("拖动左侧应用到右侧文件夹",370.0,21.0,NSFont.Weight.semibold,0x242121),("首次启动下载一次语音模型，按 Control + Option + L 开始字幕。",410.0,14.0,NSFont.Weight.regular,0x564D40)] {
         let font=NSFont.systemFont(ofSize:pt,weight:weight)
         let face=CTFontCopyPostScriptName(CTFontCreateForString(font,text as CFString,CFRangeMake(0,1))) as String
         print(scale,face);precondition(face.contains("PingFang") && face.contains("SC"))

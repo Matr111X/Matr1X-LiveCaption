@@ -3,8 +3,9 @@ from pathlib import Path
 import numpy as np,onnxruntime as ort
 import ssl,certifi
 base=Path(__file__).resolve().parent
-model=str(base/'model')
-assert (base/'model/weights.safetensors').is_file()
+import os
+model=os.environ['M1X_MODEL']
+assert (Path(model)/'weights.safetensors').is_file() and json.loads((Path(model)/'config.json').read_text())['quantization']['bits']==8
 source,mode=sys.argv[1:3]
 key=sys.stdin.buffer.readline(514).decode('ascii').strip() if mode=='cloud' else ''
 fast='fast' in sys.argv

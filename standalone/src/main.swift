@@ -49,6 +49,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     var stream:SCStream?,sink:Sink?,decoder:Process?,worker:Process?,hide:Timer?,hot:EventHotKeyRef?
     var rows=[Cue](),generation=0,waiting=0,finished=false,latest = -1.0
     var sourceEnd = -1.0, translationEnd = -1.0, currentSource="", currentChinese="", sealed=false
+    var modelTask:URLSessionDownloadTask?
     var testing=CommandLine.arguments.contains("--check")
     func applicationDidFinishLaunching(_ notification:Notification){
         mode=defaults.string(forKey:"mode") ?? "local";lang=defaults.string(forKey:"lang") ?? "auto"
@@ -62,6 +63,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         popover.contentViewController=host;popover.behavior = .transient;popover.appearance=NSAppearance(named:.darkAqua)
         item.button?.target=self;item.button?.action=#selector(openMenu)
         if testing {
+            KeyInput.check()
             let v=host.view;v.setFrameSize(v.fittingSize);v.layoutSubtreeIfNeeded()
             let rep=v.bitmapImageRepForCachingDisplay(in:v.bounds)!;v.cacheDisplay(in:v.bounds,to:rep)
             try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("M1X-menu-test.png"))
@@ -89,6 +91,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         var spec=EventTypeSpec(eventClass:OSType(kEventClassKeyboard),eventKind:UInt32(kEventHotKeyPressed))
         InstallEventHandler(GetApplicationEventTarget(),{_,_,_ in DispatchQueue.main.async{app.toggle()};return noErr},1,&spec,nil,nil)
         RegisterEventHotKey(UInt32(kVK_ANSI_L),UInt32(controlKey|optionKey),EventHotKeyID(signature:0x4d315843,id:1),GetApplicationEventTarget(),0,&hot)
+        if !SpeechModel.ready { prepareModel();return }
         show("M1X   /   LIVE CAPTION", "点菜单栏白色 M1X 图标选择翻译方式，按 ⌃⌥L 开始")
     }
     func updateIcon(){
@@ -167,6 +170,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     func toggle(){popover.performClose(nil);if active{stop("已停止 · 可导出字幕")}else{begin(nil)}}
     func begin(_ url:URL?){
         guard !active else{return}
+        guard SpeechModel.ready else { if testing {exit(2)}; prepareModel(); return }
         var secret=""
         if mode=="cloud" {
             if let key=Credential.load(){secret=key}else{
@@ -181,6 +185,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         let python=Process(),ff=Process(),audio=Pipe(),out=Pipe(),raw=Pipe()
         python.executableURL=Bundle.main.resourceURL!.appendingPathComponent("runtime/bin/python3.12")
         python.arguments=["-I","-B",Bundle.main.path(forResource:"engine",ofType:"py")!,lang,mode,fast ? "fast":"normal",file ? "file":"live",file ? "batch":"stream"]
+        python.environment=ProcessInfo.processInfo.environment.merging(["M1X_MODEL":SpeechModel.root.path,"HF_HUB_OFFLINE":"1"]){_,v in v}
         python.standardInput=audio;python.standardOutput=out
         ff.executableURL=Bundle.main.resourceURL!.appendingPathComponent("ffmpeg")
         ff.arguments=["-nostdin","-v","error","-protocol_whitelist","file,pipe"]+(url.map{["-i",$0.path]} ?? ["-probesize","32","-analyzeduration","1","-f","f32le","-ar","48000","-ac","1","-i","pipe:0"])+["-vn","-ac","1","-ar","16000","-f","f32le","pipe:1"]
@@ -247,6 +252,10 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         if testing{print(message,rows.map{[$0.src,$0.zh,$0.error ?? ""]});exit(rows.first?.lang=="ja" ? 0:1)}
     }
     func applicationWillTerminate(_ notification:Notification){if active{stop("停止")};defaults.set(NSStringFromPoint(panel.frame.origin),forKey:"position")}
+}
+if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--install-model" {
+    do { try SpeechModel.install(URL(fileURLWithPath:CommandLine.arguments[2])); exit(SpeechModel.ready ? 0:1) }
+    catch { print(error.localizedDescription);exit(1) }
 }
 signal(SIGPIPE,SIG_IGN)
 let application=NSApplication.shared
