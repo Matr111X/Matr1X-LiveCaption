@@ -48,8 +48,8 @@ struct CaptionMenu: View {
                     Image(systemName: app.hasKey ? "key.fill":"key").font(.system(size:15,weight:.semibold)).foregroundColor(app.hasKey ? accent:muted)
                     Circle().fill(app.hasKey ? good:Color(white:0.4)).frame(width:5,height:5).offset(x:2,y:-3)
                 }.frame(width:26,height:28).contentShape(Rectangle())
-            }.help(app.hasKey ? "已设置 DeepSeek API 密钥":"未设置 DeepSeek API 密钥").accessibilityLabel("管理 DeepSeek API 密钥").disabled(live)
-            Button {run("quit")} label:{Image(systemName:"power").font(.system(size:14)).foregroundColor(muted).frame(width:25,height:28).contentShape(Rectangle())}.help("退出 Matr1X LiveCaption").accessibilityLabel("退出")
+            }.focusable(false).help(app.hasKey ? "已设置 DeepSeek API 密钥":"未设置 DeepSeek API 密钥").accessibilityLabel("管理 DeepSeek API 密钥").disabled(live)
+            Button {run("quit")} label:{Image(systemName:"power").font(.system(size:14)).foregroundColor(muted).frame(width:25,height:28).contentShape(Rectangle())}.focusable(false).help("退出 Matr1X LiveCaption").accessibilityLabel("退出")
         }.padding(.horizontal,3).padding(.bottom,3)
     }
     var start:some View {
