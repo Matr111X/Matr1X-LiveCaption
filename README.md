@@ -1,12 +1,14 @@
-# Matr1X LiveCaption 2.1.2 · 8-bit
+# Matr1X LiveCaption 2.1.3 · 8-bit
 
 Apple Silicon · macOS 26+。菜单栏实时字幕、双语翻译、本地视频转字幕和 SRT / TXT 导出。
 
-[独立安装包及说明](https://github.com/Matr111X/Matr1X-LiveCaption/releases/tag/v2.1.2) · [应用源码](standalone/src)
+[独立安装包及说明](https://github.com/Matr111X/Matr1X-LiveCaption/releases/tag/v2.1.3) · [应用源码](standalone/src)
 
 使用预编译版请下载 DMG。应用为本地签名，未经 Apple 公证。首次采集系统音频需要在系统设置中授权。语音识别在本机运行；Apple 翻译需要语言包，DeepSeek 翻译会发送字幕文本，需自行配置密钥，密钥保存在本机钥匙串。
 
 实时字幕默认启用极速模式，可在开始前关闭。预热解码器、提前显示短草稿，定稿恢复完整编码窗口；草稿可能修订，不写入导出文件。用 `python3 latency.py "out/Matr1X LiveCaption.app" fast` 回放俄、日、德测试音频，测量本地首稿，不含网络翻译。
+
+极速模式还会复用相同文本的翻译结果：定稿文本若已在前一草稿翻译过，直接复用，省去定稿的一次联网请求。用 `python3 test_translate.py "out/Matr1X LiveCaption.app" src/engine.py m1stream`（本地 SSE 服务器，不产生费用）验证缓存复用。
 
 ## 源码与构建
 
