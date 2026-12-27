@@ -1,3 +1,4 @@
+from dataclasses import replace
 import queue,sys,json,urllib.request,concurrent.futures,threading
 from pathlib import Path
 import numpy as np,onnxruntime as ort
@@ -14,10 +15,28 @@ live='live' in sys.argv
 streaming=live and 'stream' in sys.argv
 if live:
     from mlx_whisper.transcribe import ModelHolder,mx
-    from mlx_whisper.audio import log_mel_spectrogram,pad_or_trim,N_FRAMES,N_SAMPLES
+    from mlx_whisper.audio import log_mel_spectrogram,pad_or_trim
     from mlx_whisper.decoding import DecodingOptions
     net=ModelHolder.get_model(model,mx.float16)
     options=DecodingOptions(language=None if source=='auto' else source,without_timestamps=True,sample_len=80)
+
+def decode_live(x,preview):
+    # Only shorten the silence padding for interim text. Restore the full encoder for finals.
+    pos=net.encoder._positional_embedding
+    ctx=net.dims.n_audio_ctx
+    try:
+        if preview:
+            net.dims.n_audio_ctx=750
+            net.encoder._positional_embedding=pos[:750]
+        frames=net.dims.n_audio_ctx*2
+        mel=log_mel_spectrogram(x,n_mels=net.dims.n_mels,padding=frames*160)
+        opts=replace(options,sample_len=3 if len(x)<16000 else 12) if preview else options
+        return net.decode(pad_or_trim(mel,frames,axis=-2).astype(mx.float16),opts)
+    finally:
+        net.encoder._positional_embedding=pos
+        net.dims.n_audio_ctx=ctx
+
+cloud_tls=ssl.create_default_context(cafile=certifi.where()) if key else None
 
 def translate(text,prev,row):
     if not key:raise ValueError('API key missing')
@@ -26,7 +45,7 @@ def translate(text,prev,row):
     req=urllib.request.Request('https://api.deepseek.com/v1/chat/completions',json.dumps(body).encode(),{'Authorization':'Bearer '+key,'Content-Type':'application/json'})
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self,*args,**kwargs):return None
-    opener=urllib.request.build_opener(NoRedirect,urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=certifi.where())))
+    opener=urllib.request.build_opener(NoRedirect,urllib.request.HTTPSHandler(context=cloud_tls))
     with opener.open(req,timeout=6) as r:
         if not streaming:return json.load(r)['choices'][0]['message']['content'].strip()
         text=''
@@ -47,7 +66,8 @@ def chunks():
     opt=ort.SessionOptions();opt.intra_op_num_threads=1
     vad=ort.InferenceSession(str(base/'silero_vad.onnx'),opt,providers=['CPUExecutionProvider'])
     state=np.zeros((2,1,128),np.float32);ctx=np.zeros(64,np.float32)
-    buf=[];n=quiet=voice=0
+    buf=[];n=quiet=voice=preview=0
+    thresholds=(26,60) if fast else (38,79)
     while data:=sys.stdin.buffer.read(2048):
         x=np.frombuffer(data.ljust(2048,b'\0'),'<f4');n+=1
         prob,state=vad.run(None,{'input':np.concatenate((ctx,x))[None,:],'state':state,'sr':np.array(16000,dtype=np.int64)})
@@ -58,8 +78,9 @@ def chunks():
         pause,limit=((4,80) if fast else (5,128)) if live else ((10,105) if fast else (18,190))
         if (quiet>=pause and (not live or len(buf)>=36 or quiet>=11)) or len(buf)>=limit:
             if voice>=7:yield (n-len(buf))*.032,(n-quiet)*.032,np.concatenate(buf),False
-            buf=[];voice=quiet=0
-        elif streaming and not quiet and voice>=15 and len(buf) in ((30,60) if fast else (38,79)):
+            buf=[];voice=quiet=preview=0
+        elif streaming and not quiet and voice>=15 and preview<len(thresholds) and len(buf)>=thresholds[preview]:
+            preview+=1
             yield (n-len(buf))*.032,n*.032,np.concatenate(buf),True
     if voice>=7:yield (n-len(buf))*.032,(n-quiet)*.032,np.concatenate(buf),False
 
@@ -73,6 +94,8 @@ def work():
             for job in chunks():q.put(job)
         finally:q.put(None)
     threading.Thread(target=read,daemon=True).start()
+    if fast and streaming:
+        decode_live(np.zeros(16000,np.float32),True)
     while (job:=q.get()) is not None:
         if not job[-1] or q.empty():yield job
 
@@ -88,10 +111,12 @@ with concurrent.futures.ThreadPoolExecutor(3) as pool:
     for start,end,x,draft in work():
         import mlx_whisper
         if live:
-            mel=log_mel_spectrogram(x,n_mels=net.dims.n_mels,padding=N_SAMPLES)
-            r=net.decode(pad_or_trim(mel,N_FRAMES,axis=-2).astype(mx.float16),options)
+            r=decode_live(x,fast and draft)
             if r.no_speech_prob>.6 and r.avg_logprob < -1:continue
             text,lang=r.text.strip(),r.language
+            if fast and draft and len(x)<16000:
+                # Do not send an incomplete second clause to the translator.
+                text=text.split('、',1)[0].rstrip('�').strip()
         else:
             out=mlx_whisper.transcribe(x,path_or_hf_repo=model,language=None if source=='auto' else source,verbose=None,temperature=0.0,condition_on_previous_text=False)
             text=out['text'].strip();lang=out['language']

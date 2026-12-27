@@ -81,7 +81,7 @@ struct CaptionMenu: View {
             group {
                 select("翻译方式","globe",app.mode,[("cloud","DeepSeek 联网"),("apple","Apple 离线"),("local","仅原文")],"mode:").help("Apple 离线翻译需要安装语言包")
                 select("源语言","character.bubble",app.lang,"auto en ja ru ko de fr it es pt nl pl sv tr uk ar hi zh".split(separator:" ").map{(String($0),app.name(String($0)))},"lang:")
-                Divider();setting("极速断句","bolt","fast",app.fast).disabled(live)
+                Divider();setting("极速实时字幕","bolt","fast",app.fast).disabled(live)
             }
             style;footer
         }.padding(.horizontal,15).padding(.top,16).padding(.bottom,10).frame(width:320).fixedSize(horizontal:false,vertical:true)

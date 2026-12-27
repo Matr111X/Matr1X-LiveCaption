@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-dmg="$HOME/Downloads/Matr1X-LiveCaption-2.1-arm64.dmg"
+dmg="$HOME/Downloads/Matr1X-LiveCaption-2.1.1-arm64.dmg"
 hdiutil verify -quiet "$dmg"
 mnt=${1:-}
 if [[ -z "$mnt" ]]; then

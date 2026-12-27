@@ -52,6 +52,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     var modelTask:URLSessionDownloadTask?
     var testing=CommandLine.arguments.contains("--check")
     func applicationDidFinishLaunching(_ notification:Notification){
+        fast=defaults.object(forKey:"fastLive") as? Bool ?? true
         mode=defaults.string(forKey:"mode") ?? "local";lang=defaults.string(forKey:"lang") ?? "auto"
         panel.level = .screenSaver;panel.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary,.stationary,.ignoresCycle]
         panel.isOpaque=false;panel.backgroundColor = .clear;panel.hasShadow=false;panel.hidesOnDeactivate=false;panel.ignoresMouseEvents=true;panel.isMovableByWindowBackground=true
@@ -138,7 +139,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         case "key":if !active{popover.performClose(nil);Credential.edit()}
         case "toggle":toggle()
         case "file":let p=NSOpenPanel();NSApp.activate(ignoringOtherApps:true);if p.runModal() == .OK,let u=p.url{begin(u)}
-        case "fast":fast.toggle()
+        case "fast":fast.toggle();defaults.set(fast,forKey:"fastLive")
         case "dual":bilingual.toggle();preview()
         case "drag":drag.toggle();panel.ignoresMouseEvents = !drag;preview()
         case "preview":preview()
@@ -184,7 +185,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         generation+=1;let g=generation;active=true;file=url != nil;latest = -1;waiting=0;finished=false;rows=[];updateIcon();status=file ? "正在生成字幕…":"正在连接系统音频…";show("",status)
         let python=Process(),ff=Process(),audio=Pipe(),out=Pipe(),raw=Pipe()
         python.executableURL=Bundle.main.resourceURL!.appendingPathComponent("runtime/bin/python3.12")
-        python.arguments=["-I","-B",Bundle.main.path(forResource:"engine",ofType:"py")!,lang,mode,fast ? "fast":"normal",file ? "file":"live",file ? "batch":"stream"]
+        python.arguments=["-I","-B",Bundle.main.path(forResource:"engine",ofType:"py")!,lang,mode,(fast && !file) ? "fast":"normal",file ? "file":"live",file ? "batch":"stream"]
         python.environment=ProcessInfo.processInfo.environment.merging(["M1X_MODEL":SpeechModel.root.path,"HF_HUB_OFFLINE":"1"]){_,v in v}
         python.standardInput=audio;python.standardOutput=out
         ff.executableURL=Bundle.main.resourceURL!.appendingPathComponent("ffmpeg")
