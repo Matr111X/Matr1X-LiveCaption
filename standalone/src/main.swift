@@ -10,14 +10,6 @@ struct Cue: Codable {
     var src,lang,zh:String
     var error:String?
     var draft:Bool?
-    func stamp(_ t:Double)->String {
-        let m=Int((t*1000).rounded())
-        return String(format:"%02d:%02d:%02d,%03d",m/3600000,m/60000%60,m/1000%60,m%1000)
-    }
-    func render(_ i:Int, _ timed:Bool)->String {
-        let title=timed ? "\(i)\n\(stamp(start)) --> \(stamp(end))\n" : ""
-        return title+src+(zh.isEmpty ? "":"\n"+zh)+"\n\n"
-    }
 }
 final class Sink:NSObject,SCStreamOutput,SCStreamDelegate {
     let handle:FileHandle
@@ -90,7 +82,6 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
             }
             mode=CommandLine.arguments.contains("--apple") ? "apple":"local";lang="auto"
             let t=Cue(start:1.25,end:4,src:"テスト",lang:"ja",zh:"测试")
-            precondition(t.render(1,true)=="1\n00:00:01,250 --> 00:00:04,000\nテスト\n测试\n\n")
             var d=t;d.draft=true;d.zh="测";publish(d);precondition(rows.isEmpty && label.stringValue.contains("测"));publish(t);publish(d);precondition(rows.count==1 && label.stringValue.contains("测试"));rows=[]
             show(t.src,t.zh);precondition(panel.isVisible && label.stringValue.contains("测试"));begin(URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("m1ja.aiff"));return
         }
@@ -148,7 +139,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     func name(_ k:String)->String{k=="auto" ? "自动检测":Locale(identifier:"zh_CN").localizedString(forLanguageCode:k) ?? k}
     @objc func pickOption(_ option:NSMenuItem){if let id=option.representedObject as? String {performMenu(id)}}
     func performMenu(_ id:String){
-        if ["file","srt","txt","toggle","quit"].contains(id){popover.performClose(nil)}
+        if ["file","toggle","quit"].contains(id){popover.performClose(nil)}
         defer{refreshMenu()}
         if id.hasPrefix("mode:"),!active{mode=String(id.dropFirst(5));defaults.set(mode,forKey:"mode");return}
         if id.hasPrefix("lang:"),!active{lang=String(id.dropFirst(5));defaults.set(lang,forKey:"lang");return}
@@ -160,8 +151,6 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         case "dual":bilingual.toggle();preview()
         case "drag":drag.toggle();panel.ignoresMouseEvents = !drag;preview()
         case "preview":preview()
-        case "clear":rows=[];panel.orderOut(nil)
-        case "srt","txt":save(id)
         case "quit":NSApp.terminate(nil)
         default:break
         }
@@ -181,11 +170,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         label.frame=NSRect(x:22,y:15,width:w-44,height:h-30);panel.contentView?.layer?.backgroundColor=NSColor(white:0.055,alpha:min(1,opacity)).cgColor
         panel.orderFrontRegardless();hide?.invalidate();if !drag{hide=Timer.scheduledTimer(withTimeInterval:5,repeats:false){_ in self.panel.orderOut(nil)}}
     }
-    func save(_ ext:String){
-        let p=NSSavePanel();p.nameFieldStringValue="Matr1X.\(ext)";NSApp.activate(ignoringOtherApps:true)
-        if p.runModal() == .OK,let u=p.url{do{try rows.sorted{$0.start<$1.start}.enumerated().map{$0.element.render($0.offset+1,ext=="srt")}.joined().write(to:u,atomically:true,encoding:.utf8)}catch{NSApp.presentError(error)}}
-    }
-    func toggle(){popover.performClose(nil);if active{stop("已停止 · 可导出字幕")}else{begin(nil)}}
+    func toggle(){popover.performClose(nil);if active{stop("已停止")}else{begin(nil)}}
     func begin(_ url:URL?){
         guard !active else{return}
         guard SpeechModel.ready else { if testing {exit(2)}; prepareModel(); return }
@@ -195,8 +180,8 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
                 showKeyPanel();guard let saved=Credential.load() else{return};secret=saved
             }
         }
-        if !testing && (!rows.isEmpty || mode=="cloud"){
-            let a=NSAlert();a.messageText="开始新的字幕会话？";a.informativeText=(rows.isEmpty ? "":"将清空上次未导出的字幕。\n")+(mode=="cloud" ? "本地识别。流式字幕会分次发送外语草稿、定稿及上句文本给 DeepSeek，可能增加用量，使用现有密钥，按量计费。请确保有权处理这些内容。":"仅在本机处理。")
+        if !testing && mode=="cloud"{
+            let a=NSAlert();a.messageText="开始新的字幕会话？";a.informativeText="本地识别。流式字幕会分次发送外语草稿、定稿及上句文本给 DeepSeek，可能增加用量，使用现有密钥，按量计费。请确保有权处理这些内容。"
             a.addButton(withTitle:"开始");a.addButton(withTitle:"取消");NSApp.activate(ignoringOtherApps:true);guard a.runModal() == .alertFirstButtonReturn else{return}
         }
         generation+=1;let g=generation;active=true;file=url != nil;latest = -1;waiting=0;finished=false;rows=[];updateIcon();status=file ? "正在生成字幕…":"正在连接系统音频…";show("",status)
@@ -263,7 +248,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         if currentChinese.isEmpty {show(currentSource+suffix,"")}
         else {show(currentSource,currentChinese+suffix)}
     }
-    func complete(){if finished && waiting==0{stop(rows.isEmpty ? "未检测到人声":"已完成 · \(rows.count) 条，菜单中导出字幕")}}
+    func complete(){if finished && waiting==0{stop(rows.isEmpty ? "未检测到人声":"已完成 · \(rows.count) 条")}}
     func stop(_ message:String){
         generation+=1;active=false;stream?.stopCapture(completionHandler:nil);stream=nil;try? sink?.handle.close();sink=nil
         for p in [decoder,worker].compactMap({$0}) where p.isRunning{p.terminate()};decoder=nil;worker=nil;updateIcon();status=message;show("",message)

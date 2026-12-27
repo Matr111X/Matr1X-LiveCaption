@@ -2,7 +2,7 @@ from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
 import dmgbuild,os,math,random,subprocess
 os.chdir(Path(__file__).resolve().parent)
-name='Matr1X LiveCaption.app';out=Path.home()/'Downloads/Matr1X-LiveCaption-2.1.8-arm64.dmg'
+name='Matr1X LiveCaption.app';out=Path.home()/'Downloads/Matr1X-LiveCaption-2.1.9-arm64.dmg'
 W,H=720,604
 positions={name:(174,239),'Applications':(546,239),'说明.txt':(617,385)}
 k=3

@@ -78,7 +78,6 @@ struct CaptionMenu: View {
         HStack(spacing:10){
             Button{run("file")}label:{Label("本地视频",systemImage:"film").frame(height:28)}.focusable(false).disabled(live).help("从本地视频生成字幕")
             Spacer()
-            Menu {Button("导出 SRT…"){run("srt")};Button("导出 TXT…"){run("txt")};Divider();Button("清空本次字幕"){run("clear")}.disabled(live)}label:{Label("字幕记录 · \(app.rows.count)",systemImage:"tray.and.arrow.down")}.menuStyle(.borderlessButton).fixedSize().focusable(false).disabled(app.rows.isEmpty)
         }.foregroundColor(muted).font(.system(size:12)).padding(.horizontal,5)
     }
     var body:some View {
