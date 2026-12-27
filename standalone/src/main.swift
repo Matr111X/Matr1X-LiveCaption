@@ -37,7 +37,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     var mode="apple",lang="auto",expanded=false
     var status="就绪 · 未采集音频" {didSet{refreshMenu()}}
     var active=false,file=false,fast=false,bilingual=true,drag=false
-    var size:CGFloat=29,opacity:CGFloat=0.78
+    var size:CGFloat=29,opacity:CGFloat=0.78,color="gold",font="system"
     var stream:SCStream?,sink:Sink?,decoder:Process?,worker:Process?,hide:Timer?,hot:EventHotKeyRef?
     var rows=[Cue](),generation=0,waiting=0,finished=false,latest = -1.0
     var sourceEnd = -1.0, translationEnd = -1.0, currentSource="", currentChinese="", sealed=false
@@ -50,6 +50,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     func applicationDidFinishLaunching(_ notification:Notification){
         fast=defaults.object(forKey:"fastLive") as? Bool ?? true
         mode=defaults.string(forKey:"mode") ?? "local";if mode=="cloud"{mode="deepseek-flash";defaults.set(mode,forKey:"mode")};lang=defaults.string(forKey:"lang") ?? "auto"
+        color=defaults.string(forKey:"color") ?? "gold";font=defaults.string(forKey:"font") ?? "system"
         panel.level = .screenSaver;panel.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary,.stationary,.ignoresCycle]
         panel.isOpaque=false;panel.backgroundColor = .clear;panel.hasShadow=false;panel.hidesOnDeactivate=false;panel.ignoresMouseEvents=true;panel.isMovableByWindowBackground=true
         panel.contentView?.wantsLayer=true;panel.contentView?.layer?.cornerRadius=16
@@ -179,6 +180,8 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         defer{refreshMenu()}
         if id.hasPrefix("mode:"),!active{mode=String(id.dropFirst(5));defaults.set(mode,forKey:"mode");return}
         if id.hasPrefix("lang:"),!active{lang=String(id.dropFirst(5));defaults.set(lang,forKey:"lang");return}
+        if id.hasPrefix("color:"),!active{color=String(id.dropFirst(6));defaults.set(color,forKey:"color");preview();return}
+        if id.hasPrefix("font:"),!active{font=String(id.dropFirst(5));defaults.set(font,forKey:"font");preview();return}
         switch id {
         case "key":if !active{showKeyPanel()}
         case "toggle":toggle()
@@ -194,8 +197,8 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     func preview(){show("世界の言葉を、あなたの言葉に。","用中文，看懂世界。")}
     func show(_ src:String,_ zh:String){
         let text=NSMutableAttributedString()
-        if bilingual && !zh.isEmpty && !src.isEmpty{text.append(NSAttributedString(string:src+"\n",attributes:[.font:NSFont.systemFont(ofSize:size*0.72),.foregroundColor:NSColor.white]))}
-        text.append(NSAttributedString(string:zh.isEmpty ? src:zh,attributes:[.font:NSFont.systemFont(ofSize:size,weight:.semibold),.foregroundColor:gold]))
+        if bilingual && !zh.isEmpty && !src.isEmpty{text.append(NSAttributedString(string:src+"\n",attributes:[.font:subtitleFont(size*0.72,.regular),.foregroundColor:NSColor.white]))}
+        text.append(NSAttributedString(string:zh.isEmpty ? src:zh,attributes:[.font:subtitleFont(size,.semibold),.foregroundColor:textColor]))
         label.attributedStringValue=text;label.alignment = .center
         let screen=(panel.screen ?? NSScreen.main)!.visibleFrame,w=min(screen.width*0.84,1100)
         let h=ceil(label.cell!.cellSize(forBounds:NSRect(x:0,y:0,width:w-44,height:5000)).height)+32
@@ -205,6 +208,19 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         if !NSScreen.screens.contains(where:{$0.frame.intersects(panel.frame)}) {panel.setFrameOrigin(NSPoint(x:screen.midX-w/2,y:screen.minY+82))}
         label.frame=NSRect(x:22,y:15,width:w-44,height:h-30);panel.contentView?.layer?.backgroundColor=NSColor(white:0.055,alpha:min(1,opacity)).cgColor
         panel.orderFrontRegardless();hide?.invalidate();if !drag{hide=Timer.scheduledTimer(withTimeInterval:5,repeats:false){_ in self.panel.orderOut(nil)}}
+    }
+    var textColor:NSColor{
+        switch color{
+        case "white":return .white
+        case "yellow":return NSColor(srgbRed:1,green:0.88,blue:0.36,alpha:1)
+        case "green":return NSColor(srgbRed:0.44,green:0.85,blue:0.5,alpha:1)
+        default:return gold
+        }
+    }
+    func subtitleFont(_ s:CGFloat,_ w:NSFont.Weight)->NSFont{
+        if font=="mono"{return NSFont.monospacedSystemFont(ofSize:s,weight:w)}
+        if font=="rounded", let d=NSFont.systemFont(ofSize:s,weight:w).fontDescriptor.withDesign(.rounded), let f=NSFont(descriptor:d,size:s){return f}
+        return NSFont.systemFont(ofSize:s,weight:w)
     }
     func toggle(){popover.performClose(nil);if active{stop("已停止")}else{begin(nil)}}
     func begin(_ url:URL?){

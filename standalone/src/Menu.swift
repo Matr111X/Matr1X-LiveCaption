@@ -23,7 +23,7 @@ struct CaptionMenu: View {
             .background(RoundedRectangle(cornerRadius:13,style:.continuous).fill(Color.white.opacity(0.055)))
             .overlay(RoundedRectangle(cornerRadius:13,style:.continuous).stroke(Color.white.opacity(0.075),lineWidth:1))
     }
-    func select(_ title:String,_ symbol:String,_ value:String,_ values:[(String,String)],_ prefix:String)->some View {
+    func select(_ title:String,_ symbol:String,_ value:String,_ values:[(String,String)],_ prefix:String,_ lock:Bool=true)->some View {
         Button {
             let menu=NSMenu()
             for (key,text) in values {
@@ -33,7 +33,7 @@ struct CaptionMenu: View {
             menu.popUp(positioning:nil,at:NSEvent.mouseLocation,in:nil)
         } label:{
             HStack(spacing:6){row(symbol,title);Text(values.first{$0.0==value}?.1 ?? value).foregroundColor(muted);Image(systemName:"chevron.up.chevron.down").font(.system(size:10)).foregroundColor(muted)}.frame(height:32).contentShape(Rectangle())
-        }.focusable(false).disabled(live).opacity(live ? 0.55:1)
+        }.focusable(false).disabled(lock && live).opacity(lock && live ? 0.55:1)
     }
     var header:some View {
         HStack(spacing:10){
@@ -66,6 +66,8 @@ struct CaptionMenu: View {
             if expanded {
                 Divider();slider("字号",Binding(get:{Double(app.size)},set:{app.size=$0;app.refreshMenu();app.preview()}),21...37,1,"\(Int(app.size)) pt")
                 slider("背景",Binding(get:{Double(app.opacity)},set:{app.opacity=$0;app.refreshMenu();app.preview()}),0...1,0.01,"\(Int((app.opacity*100).rounded()))%")
+                select("字幕颜色","paintpalette",app.color,[("gold","金色"),("white","白色"),("yellow","黄色"),("green","绿色")],"color:",false)
+                select("字幕字体","textformat",app.font,[("system","系统"),("rounded","圆体"),("mono","等宽")],"font:",false)
                 setting("拖动字幕位置","arrow.up.and.down.and.arrow.left.and.right","drag",app.drag)
                 Button {run("preview")} label:{row("eye","预览字幕").frame(height:30).contentShape(Rectangle())}.focusable(false)
             }
