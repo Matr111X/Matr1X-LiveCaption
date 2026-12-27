@@ -41,6 +41,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     var stream:SCStream?,sink:Sink?,decoder:Process?,worker:Process?,hide:Timer?,hot:EventHotKeyRef?
     var rows=[Cue](),generation=0,waiting=0,finished=false,latest = -1.0
     var sourceEnd = -1.0, translationEnd = -1.0, currentSource="", currentChinese="", sealed=false
+    var keyWindow:NSWindow?
     var modelTask:URLSessionDownloadTask?
     var version:String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
     var currentProvider: Provider? { Providers.find(mode) }
@@ -128,15 +129,17 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
     func showKeyPanel() {
         guard let p=currentProvider else{return}
         popover.performClose(nil)
+        if let w=keyWindow, w.isVisible { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps:true); return }
         let model = KeyModel(provider:p)
-        let host = NSHostingController(rootView: KeyPanel(model:model, close:{ NSApp.stopModal() }))
+        let host = NSHostingController(rootView: KeyPanel(model:model, close:{ [weak self] in self?.keyWindow?.close(); self?.refreshMenu() }))
         host.view.setFrameSize(NSSize(width:340,height:400));host.view.layoutSubtreeIfNeeded()
         let panel = NSPanel(contentRect:NSRect(origin:.zero,size:NSSize(width:340,height:host.view.fittingSize.height)),styleMask:[.titled,.closable],backing:.buffered,defer:false)
         panel.title = "Matr1X LiveCaption"; panel.appearance = NSAppearance(named:.darkAqua)
+        panel.isReleasedWhenClosed = false
         panel.contentViewController = host
+        keyWindow = panel
         panel.center(); panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
-        NSApp.runModal(for: panel); panel.orderOut(nil); refreshMenu()
     }
     func name(_ k:String)->String{k=="auto" ? "自动检测":Locale(identifier:"zh_CN").localizedString(forLanguageCode:k) ?? k}
     @objc func pickOption(_ option:NSMenuItem){if let id=option.representedObject as? String {performMenu(id)}}
@@ -181,7 +184,7 @@ final class App:NSObject,NSApplicationDelegate,ObservableObject {
         var env=["M1X_MODEL":SpeechModel.root.path,"HF_HUB_OFFLINE":"1"]
         if let p=provider {
             if let key=Credential.load(p.id){secret=key}else{
-                showKeyPanel();guard let saved=Credential.load(p.id) else{return};secret=saved
+                showKeyPanel();return
             }
             env["M1X_TRANSLATE_URL"]=p.endpoint;env["M1X_TRANSLATE_MODEL"]=p.model
             if !testing {
