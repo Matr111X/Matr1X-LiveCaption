@@ -35,6 +35,39 @@ struct CaptionMenu: View {
             HStack(spacing:6){row(symbol,title);Text(values.first{$0.0==value}?.1 ?? value).foregroundColor(muted);Image(systemName:"chevron.up.chevron.down").font(.system(size:10)).foregroundColor(muted)}.frame(height:32).contentShape(Rectangle())
         }.focusable(false).disabled(lock && live).opacity(lock && live ? 0.55:1)
     }
+    func selectTranslation()->some View {
+        let current: String = {
+            switch app.mode {
+            case "qwen": return "本地翻译"
+            case "hybrid": return "混合翻译"
+            case "apple": return "Apple 离线"
+            case "local": return "仅原文"
+            default: return Providers.find(app.mode)?.name ?? app.mode
+            }
+        }()
+        return Button {
+            let menu = NSMenu()
+            func add(_ text:String, _ key:String) {
+                let it = menu.addItem(withTitle:text, action:#selector(App.pickOption(_:)), keyEquivalent:"")
+                it.representedObject = "mode:"+key; it.target = app; it.state = (app.mode==key) ? .on : .off
+            }
+            add("本地翻译","qwen")
+            add("混合翻译","hybrid")
+            let modelItem = menu.addItem(withTitle:"模型翻译", action:nil, keyEquivalent:"")
+            let sub = NSMenu()
+            for p in Providers.list {
+                let it = sub.addItem(withTitle:p.name, action:#selector(App.pickOption(_:)), keyEquivalent:"")
+                it.representedObject = "mode:"+p.id; it.target = app; it.state = (app.mode==p.id) ? .on : .off
+            }
+            menu.setSubmenu(sub, for:modelItem)
+            modelItem.state = (Providers.find(app.mode) != nil) ? .on : .off
+            add("Apple 离线","apple")
+            add("仅原文","local")
+            menu.popUp(positioning:nil, at:NSEvent.mouseLocation, in:nil)
+        } label: {
+            HStack(spacing:6){ row("globe","翻译方式"); Text(current).foregroundColor(muted); Image(systemName:"chevron.up.chevron.down").font(.system(size:10)).foregroundColor(muted) }.frame(height:32).contentShape(Rectangle())
+        }.focusable(false).disabled(live).opacity(live ? 0.55:1).help("本地翻译离线运行，混合翻译先本地出译文再由云端校正")
+    }
     var header:some View {
         HStack(spacing:10){
             Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:43,height:43).clipShape(RoundedRectangle(cornerRadius:10,style:.continuous))
@@ -86,7 +119,7 @@ struct CaptionMenu: View {
         VStack(spacing:11){
             header;start
             group {
-                select("翻译方式","globe",app.mode,[("hybrid","混合翻译"),("qwen","本地翻译")]+Providers.list.map{($0.id,$0.name)}+[("apple","Apple 离线"),("local","仅原文")],"mode:").help("本地翻译离线运行，混合翻译先本地出译文再由云端校正")
+                selectTranslation()
                 select("源语言","character.bubble",app.lang,"auto en ja ru ko de fr it es pt nl pl sv tr uk ar hi zh".split(separator:" ").map{(String($0),app.name(String($0)))},"lang:")
                 Divider();setting("极速实时字幕","bolt","fast",app.fast).disabled(live)
             }
