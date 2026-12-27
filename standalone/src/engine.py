@@ -162,7 +162,7 @@ def qwen_translate(text,prev=''):
         model_,tok_=_qwen
         parts=[]
         if prev:parts.append('Previous sentence: '+prev)
-        parts.append('Translate the following to Simplified Chinese. Output only the translation:')
+        parts.append('Translate the following to Simplified Chinese. Reply in Chinese only, output only the translation:')
         parts.append(text)
         msgs=[{'role':'user','content':'\n'.join(parts)}]
         prompt=tok_.apply_chat_template(msgs,tokenize=False,add_generation_prompt=True)
