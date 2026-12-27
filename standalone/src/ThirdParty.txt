@@ -1,0 +1,17 @@
+Matr1X LiveCaption 2.0 — third-party components (personal build)
+
+CPython 3.12.16 / python-build-standalone: PSF license (runtime/lib/python3.12/LICENSE.txt). https://github.com/astral-sh/python-build-standalone
+MLX / MLX Whisper: Apple Inc.; https://github.com/ml-explore/mlx and https://github.com/ml-explore/mlx-examples/tree/main/whisper
+OpenAI Whisper large-v3-turbo (MLX conversion: mlx-community/whisper-large-v3-turbo) https://github.com/openai/whisper
+Silero VAD ONNX: https://github.com/snakers4/silero-vad
+ONNX Runtime: Microsoft, MIT. Other Python dependencies and notices are in runtime/lib/python3.12/site-packages and their .dist-info directories.
+FFmpeg 9.0 (arm64) standalone executable via imageio-ffmpeg. FFmpeg developers, GPL; run Resources/ffmpeg -L for license and -buildconf for configuration. https://ffmpeg.org/releases/ and https://github.com/imageio/imageio-ffmpeg
+
+MIT License
+Copyright (c) 2022 OpenAI
+Copyright (c) 2020-present Silero Team
+Copyright (c) 2023 Apple Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
