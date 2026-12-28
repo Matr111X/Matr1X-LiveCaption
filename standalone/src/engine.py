@@ -13,7 +13,7 @@ T_MODEL=os.environ.get('M1X_TRANSLATE_MODEL','deepseek-v4-flash')
 source,mode=sys.argv[1:3]
 cloud=mode not in ('apple','local','qwen','hybrid')
 local_mt=mode in ('qwen','hybrid')
-key=sys.stdin.buffer.readline(514).decode('ascii').strip() if cloud else ''
+key=sys.stdin.buffer.readline(514).decode('ascii').strip() if (cloud or mode=='hybrid') else ''
 fast='fast' in sys.argv
 filemode='file' in sys.argv
 live='live' in sys.argv
